@@ -213,3 +213,26 @@ dialog::backdrop{background:rgba(10,5,25,.82);backdrop-filter:blur(6px)}
 @media (max-width:380px){.btn-sub{font-size:0;gap:0;padding:8px}.btn-sub svg{width:26px;height:26px}}
 
 @media (max-width:520px){.pegatinas{gap:10px}.peg{padding:8px 12px 10px;border-width:3px}.peg strong{font-size:28px}.peg span{font-size:13px}.pingu{width:110px}}
+
+/* ---------- Juego y ranking ---------- */
+.juego-caja{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;
+  padding:clamp(20px,4vw,44px);border:5px solid var(--tinta);border-radius:32px;background:linear-gradient(160deg,#1E4D7B,#0D2340 70%);box-shadow:0 10px 0 var(--tinta)}
+.juego-etiqueta{display:inline-block;margin:0 0 8px;padding:4px 12px;border-radius:999px;background:var(--hielo);color:var(--tinta);font-weight:900}
+.juego-info h2{margin:0;font:400 clamp(48px,8vw,92px)/.95 var(--display);color:#fff;-webkit-text-stroke:8px var(--tinta);paint-order:stroke fill;text-shadow:0 6px 0 var(--mango)}
+.juego-texto{max-width:46ch;margin:14px 0 20px;color:#D9F3FF}
+.juego-captura{display:block;margin-top:22px;border-radius:20px;overflow:hidden;border:4px solid var(--tinta);box-shadow:0 0 0 4px #2E5A84;transform:rotate(-1.5deg);max-width:420px}
+.juego-captura img{display:block;width:100%;height:auto}
+.ranking{padding:18px;border:4px solid var(--tinta);border-radius:24px;background:var(--tinta-2)}
+.ranking h3{margin:0 0 12px;font:400 clamp(24px,3vw,32px)/1.1 var(--display);color:var(--limon)}
+.record-top{margin-bottom:12px;padding:12px 14px;border-radius:16px;background:var(--limon);color:var(--tinta);border:3px solid var(--tinta);box-shadow:0 4px 0 var(--tinta)}
+.record-top small{display:block;font-weight:900}
+.record-top b{font:400 clamp(30px,4vw,42px)/1.05 var(--display)}
+.ranking-lista{margin:0;padding:0;list-style:none;display:grid;gap:6px;counter-reset:r}
+.ranking-lista li{display:grid;grid-template-columns:2.2em 1fr auto;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06)}
+.ranking-lista .pos{font:400 20px var(--display);text-align:center}
+.ranking-lista .nom{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranking-lista .nom small{display:block;font-weight:700;color:#A99FD0;font-size:13px}
+.ranking-lista .pts{font:400 20px var(--display);color:var(--hielo)}
+.ranking-lista li.ranking-vacio{display:block;text-align:center;color:#C9BFEA}
+.ranking-nota{margin:12px 0 0;font-size:14px;color:#C9BFEA}
+@media (max-width:820px){.juego-caja{grid-template-columns:1fr}.juego-captura{max-width:none}}
