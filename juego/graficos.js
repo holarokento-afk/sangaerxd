@@ -5,6 +5,7 @@
    fuertes. Todos los diseños son originales.
    ========================================================= */
 const TINTA = "#1B1038";
+const LOGO = new Image(); LOGO.src = "logo.png"; // logo del canal SANGAER
 
 function trazo(ctx, t, color) {
   ctx.lineWidth = Math.max(1.2, t * 0.048); ctx.strokeStyle = TINTA; ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -145,6 +146,15 @@ const Iconos = {
     ctx.restore();
   },
   huevo(ctx, t, tiempo) {
+    // El objeto especial es el logo de SANGAER (si no carga, se dibuja un huevo dorado)
+    if (LOGO.complete && LOGO.naturalWidth) {
+      const s = t * 0.7;
+      ctx.save(); ctx.rotate(Math.sin(tiempo * 2.5) * 0.15);
+      ctx.shadowColor = "#FFD23F"; ctx.shadowBlur = t * (0.5 + Math.sin(tiempo * 4) * 0.25);
+      ctx.beginPath(); ctx.arc(0, 0, s / 2 + t * 0.03, 0, Math.PI * 2); ctx.fillStyle = "#FFD23F"; ctx.fill();
+      ctx.shadowBlur = 0; ctx.drawImage(LOGO, -s / 2, -s / 2, s, s);
+      ctx.restore(); return;
+    }
     ctx.save(); ctx.shadowColor = "#FFD23F"; ctx.shadowBlur = t * (0.4 + Math.sin(tiempo * 4) * 0.2);
     ctx.beginPath(); ctx.moveTo(0, -0.3 * t);
     ctx.bezierCurveTo(0.22 * t, -0.3 * t, 0.26 * t, 0.06 * t, 0.24 * t, 0.12 * t);
