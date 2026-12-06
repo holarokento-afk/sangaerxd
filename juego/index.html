@@ -45,7 +45,8 @@
   .objetos{display:flex;gap:6px;justify-content:center;padding:2px 0 6px}
   .obj{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;border:2px solid #2E5A84;color:#6F95B8;font-size:13px;transition:.2s}
   .obj.on{border-color:var(--tinta);background:var(--amarillo);color:var(--tinta);transform:scale(1.06)}
-  .obj.on.bola{background:var(--hielo)}
+  .obj.on.bola{background:var(--hielo);animation:escudo 1s ease-in-out infinite alternate}
+  @keyframes escudo{to{box-shadow:0 0 0 4px rgba(143,230,255,.55),0 0 18px rgba(143,230,255,.9)}}
   .mini-logo{width:18px;height:18px;display:block}
   .obj:not(.on):not(.bola){animation:falta 1.6s ease-in-out infinite}
   @keyframes falta{50%{border-color:#5E93C4;color:#B5D3EE}}
