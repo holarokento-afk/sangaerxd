@@ -1,6 +1,6 @@
 /* Guarda el juego en el móvil para poder jugar sin conexión.
    Si cambias algún archivo, sube el número de VERSION. */
-const VERSION = "fuga-helada-v1";
+const VERSION = "fuga-helada-v2";
 const ARCHIVOS = ["./", "index.html", "config.js", "graficos.js", "audio.js", "juego.js", "manifest.webmanifest", "icono-192.png", "icono-512.png", "privacidad.html"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {

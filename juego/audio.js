@@ -40,22 +40,47 @@ const Sonido = (() => {
       return activo;
     },
     paso() { const t = performance.now(); if (t - ultimoPaso < 110) return; ultimoPaso = t; ruido(0.03, 0.05); },
+    crack() { ruido(0.09, 0.32); nota(1800, 0.06, "square", 0.08, 0, 0.4); nota(900, 0.08, "square", 0.06, 0.03, 0.5); },
+    llave() { [1047, 1319, 1568, 2093].forEach((f, k) => nota(f, 0.14, "square", 0.12, k * 0.06)); nota(2637, 0.3, "triangle", 0.1, 0.24); },
+    ting() { nota(2093, 0.12, "triangle", 0.14); nota(3136, 0.2, "triangle", 0.08, 0.05); },
     pez() { nota(988, 0.07, "square", 0.12); nota(1319, 0.12, "square", 0.12, 0.07); },
     objeto() { [523, 659, 784, 1047].forEach((f, k) => nota(f, 0.12, "square", 0.13, k * 0.07)); },
     vacio() { nota(220, 0.12, "triangle", 0.2, 0, 0.6); },
     alarma() { for (let k = 0; k < 3; k++) { nota(880, 0.1, "sawtooth", 0.1, k * 0.14); nota(660, 0.1, "sawtooth", 0.1, k * 0.14 + 0.07); } },
-    puerta() { [392, 523, 659, 784, 1047, 1319].forEach((f, k) => nota(f, 0.16, "triangle", 0.22, k * 0.06)); },
+    puerta() {
+      [392, 523, 659, 784, 1047, 1319, 1568].forEach((f, k) => nota(f, 0.18, "square", 0.12, k * 0.07));
+      [523, 659, 784].forEach((f) => nota(f, 0.6, "triangle", 0.12, 0.5));
+    },
     golpe() { ruido(0.18, 0.3); nota(180, 0.25, "square", 0.2, 0, 0.3); },
     muerte() { nota(660, 0.6, "square", 0.18, 0, 0.15); ruido(0.3, 0.2, 0.05); },
-    nivel() { [523, 659, 784, 659, 784, 1047].forEach((f, k) => nota(f, 0.18, "square", 0.14, k * 0.11)); nota(262, 0.7, "triangle", 0.2, 0); },
+    nivel() {
+      // Fanfarria de nivel superado (unos 2 segundos)
+      const m = [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.36], [784, 0.6], [1047, 0.72], [1319, 0.96], [1568, 1.2]];
+      m.forEach(([f, t]) => nota(f, 0.22, "square", 0.13, t));
+      nota(2093, 0.8, "square", 0.1, 1.44);
+      [[262, 0], [392, 0.36], [523, 0.72], [523, 1.44]].forEach(([f, t]) => nota(f, 0.5, "triangle", 0.2, t));
+      [0.36, 0.72, 1.08, 1.44].forEach((t) => ruido(0.05, 0.08, t));
+    },
     finPartida() { [392, 349, 311, 262].forEach((f, k) => nota(f, 0.3, "square", 0.15, k * 0.25)); },
     nota,
   };
 })();
 
 const Musica = (() => {
-  // Melodía original en La menor (16 pasos por compás, 4 compases)
-  const N = { _: 0, A3: 220, C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, A4: 440, B4: 494, C5: 523, D5: 587, E5: 659, G5: 784, A5: 880 };
+  // Melodía de la partida: arreglo propio de "The Streets of Cairo",
+  // la melodía tradicional del encantador de serpientes (siglo XIX, dominio público).
+  // Melodía del menú: original, en La menor (16 pasos por compás).
+  const N = { _: 0, A3: 220, C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, Gs4: 415, A4: 440, B4: 494, C5: 523, D5: 587, E5: 659, F5: 698, G5: 784, A5: 880 };
+  // "-" = la nota anterior se mantiene
+  const cairo = [
+    "A4","B4","C5","B4","A4","-","-","_",  "A4","B4","C5","B4","A4","-","-","_",
+    "C5","C5","B4","B4","A4","A4","Gs4","-","A4","-","-","_","E4","-","-","_",
+    "A4","B4","C5","B4","A4","-","-","_",  "A4","B4","C5","B4","A4","-","-","_",
+    "E5","D5","C5","B4","C5","B4","A4","Gs4","A4","-","-","-","_","_","_","_",
+    "E5","E5","E5","E5","F5","E5","D5","C5","D5","D5","D5","D5","E5","D5","C5","B4",
+    "C5","C5","C5","C5","D5","C5","B4","A4","B4","C5","B4","Gs4","A4","-","_","_",
+  ];
+  const bajoCairo = ["A3","E4","A3","E4", "A3","E4","E4","A3", "A3","E4","A3","E4", "E4","E4","A3","A3", "C4","G4","D4","G4", "A3","E4","E4","A3"];
   const melodia = [
     "A4","_","C5","_","E5","_","D5","C5","B4","_","G4","_","A4","_","_","_",
     "A4","_","C5","_","E5","_","G5","E5","D5","_","B4","_","C5","_","_","_",
@@ -63,22 +88,27 @@ const Musica = (() => {
     "A4","C5","E5","A5","G5","E5","D5","B4","C5","_","B4","_","A4","_","_","_",
   ];
   const bajo = ["A3","A3","E4","A3", "C4","C4","G4","C4", "F4","F4","C5","F4", "E4","E4","B4","E4"];
-  let reloj = null, paso = 0, siguiente = 0;
+  let reloj = null, paso = 0, siguiente = 0, tema = "juego";
   const TEMPO = 0.13; // segundos por paso
 
   function programar() {
     const ac = Sonido.ctx; if (!ac) return;
     while (siguiente < ac.currentTime + 0.25) {
       const cuando = siguiente - ac.currentTime;
-      const m = melodia[paso % melodia.length];
-      if (m !== "_") Sonido.nota(N[m], TEMPO * 1.6, "square", 0.05, cuando);
-      if (paso % 4 === 0) Sonido.nota(N[bajo[Math.floor(paso / 4) % bajo.length]] / 2, TEMPO * 3, "triangle", 0.13, cuando);
+      const mel = tema === "juego" ? cairo : melodia, baj = tema === "juego" ? bajoCairo : bajo;
+      const m = mel[paso % mel.length];
+      if (m !== "_" && m !== "-") {
+        let dur = 1; while (mel[(paso + dur) % mel.length] === "-" && dur < 8) dur++;
+        Sonido.nota(N[m], TEMPO * (dur + 0.6), "square", 0.055, cuando);
+      }
+      if (paso % 4 === 0) Sonido.nota(N[baj[Math.floor(paso / 4) % baj.length]] / 2, TEMPO * 3, "triangle", 0.13, cuando);
       if (paso % 4 === 2) Sonido.nota(4000, 0.02, "square", 0.012, cuando);
       paso++; siguiente += TEMPO;
     }
   }
   return {
-    sonar() {
+    sonar(t = "juego") {
+      if (t !== tema) { this.parar(); tema = t; paso = 0; }
       Sonido.iniciar(); const ac = Sonido.ctx;
       if (!ac || reloj) return;
       siguiente = ac.currentTime + 0.05; reloj = setInterval(programar, 60);

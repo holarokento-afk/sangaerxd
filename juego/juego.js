@@ -40,6 +40,7 @@ let estado = "titulo";      // titulo | jugando | pausa | muerto | nivelOK | fin
 let nivel = 1, puntos = 0, vidas = A.vidas, record = leerRecord();
 let huellas, bloques, jugador, enemigos, tieneLlave, tieneHuevo, tieneBola, puertaAbierta;
 let tiempo = 0, temporizador = 0, invulnerable = 0, particulas = [], textos = [], sacudida = 0;
+let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [];
 const teclas = []; // direcciones pulsadas, la última manda
 
 const glaciar = () => Math.ceil(nivel / A.nivelesPorGlaciar);
@@ -58,9 +59,9 @@ function prepararNivel() {
   while (bolsa.length < BLOQUES.length) bolsa.push("vacio");
   bolsa.length = BLOQUES.length;
   barajar(bolsa);
-  bloques = BLOQUES.map((b, n) => ({ ...b, dentro: bolsa[n], abierto: false, anim: 0 }));
+  bloques = BLOQUES.map((b, n) => ({ ...b, dentro: bolsa[n], abierto: false, anim: 0, rompe: 0 }));
   tieneLlave = tieneHuevo = tieneBola = puertaAbierta = false;
-  particulas = []; textos = [];
+  particulas = []; textos = []; voladores = []; caminoPuerta = []; aviso = 0;
   colocarPersonajes(true);
 }
 
@@ -139,6 +140,16 @@ function decidirEnemigo(e) {
 }
 const distTras = (e, d) => { const [dx, dy] = DIRS[d]; return Math.abs(e.x + dx - jugador.x) + Math.abs(e.y + dy - jugador.y); };
 
+function camino(sx, sy, tx, ty) {
+  const previo = new Map([[sx + "," + sy, null]]), cola = [[sx, sy]];
+  while (cola.length) {
+    const [x, y] = cola.shift();
+    if (x === tx && y === ty) { const r = []; let k = x + "," + y; while (k) { r.push(k.split(",").map(Number)); k = previo.get(k); } return r.reverse(); }
+    for (const d in DIRS) { const nx = x + DIRS[d][0], ny = y + DIRS[d][1], k = nx + "," + ny; if (!previo.has(k) && esPasillo(nx, ny)) { previo.set(k, x + "," + y); cola.push([nx, ny]); } }
+  }
+  return [];
+}
+
 function primerPasoHacia(sx, sy, tx, ty) {
   const vistos = new Set([sx + "," + sy]), cola = [[sx, sy, null]];
   while (cola.length) {
@@ -161,31 +172,56 @@ function alEntrarJugador(e) {
     const b = bloques[n];
     if (!b.abierto && b.borde.every(([x, y]) => huellas[y][x])) abrirBloque(b);
   }
+  // Con la puerta abierta, basta con volver a la casilla del iglú
+  if (estado === "jugando" && puertaAbierta && e.x === PUERTA_X && e.y === 1) ganarNivel();
 }
 
 function abrirBloque(b) {
-  b.abierto = true; b.anim = 0;
+  b.abierto = true; b.anim = 0; b.rompe = 0.22;
   const cx = b.x0 + BW / 2 - 0.5, cy = b.y0 + BH / 2 - 0.5;
-  chispas(cx, cy, C.hieloClaro, 16);
+  Sonido.crack(); sacudida = Math.max(sacudida, 0.18);
+  setTimeout(() => esquirlas(b), 220);
+  const despues = (f) => setTimeout(f, 230);
   switch (b.dentro) {
-    case "pez": sumar(A.puntos.pez * glaciar(), cx, cy); Sonido.pez(); break;
-    case "llave": tieneLlave = true; sumar(A.puntos.llave, cx, cy, "¡LLAVE!"); Sonido.objeto(); break;
-    case "huevo": tieneHuevo = true; sumar(A.puntos.huevo, cx, cy, "¡HUEVO DORADO!"); Sonido.objeto(); break;
-    case "bolaNieve": tieneBola = true; texto(cx, cy, "¡BOLA DE NIEVE!", C.hieloClaro); Sonido.objeto(); break;
+    case "pez": sumar(A.puntos.pez * glaciar(), cx, cy); despues(Sonido.pez); break;
+    case "llave": tieneLlave = true; sumar(A.puntos.llave, cx, cy, "¡LLAVE!"); despues(Sonido.llave); volar("llave", cx, cy); break;
+    case "huevo": tieneHuevo = true; sumar(A.puntos.huevo, cx, cy, "¡HUEVO DORADO!"); despues(Sonido.objeto); volar("huevo", cx, cy); break;
+    case "bolaNieve": tieneBola = true; texto(cx, cy, "¡BOLA DE NIEVE!", C.hieloClaro); despues(Sonido.objeto); volar("bolaNieve", cx, cy); break;
     case "enemigo": {
       const sitio = b.borde.slice().sort((p, q) => dist2(q, jugador) - dist2(p, jugador))[0];
       enemigos.push(crearEnemigo(tipoAlAzar(), sitio, 0.6));
       texto(cx, cy, "¡CUIDADO!", C.rosa); Sonido.alarma(); sacudida = 0.35;
       break;
     }
-    default: Sonido.vacio();
+    default: despues(Sonido.vacio);
   }
   if (tieneLlave && tieneHuevo && !puertaAbierta) {
-    puertaAbierta = true; Sonido.puerta();
-    texto(PUERTA_X, 1.4, "¡PUERTA ABIERTA!", C.amarillo);
-    chispas(PUERTA_X, 0.5, C.amarillo, 24);
+    puertaAbierta = true; setTimeout(Sonido.puerta, 500);
+    chispas(PUERTA_X, 0.5, C.amarillo, 30);
+    mostrarAviso("¡Puerta abierta!", "Vuelve al iglú para pasar de nivel", 2.6);
+    if (jugador.x === PUERTA_X && jugador.y === 1 && jugador.prog === 0) setTimeout(() => estado === "jugando" && ganarNivel(), 600);
   }
 }
+
+function esquirlas(b) {
+  for (let k = 0; k < 18; k++) {
+    const x = b.x0 - 0.5 + Math.random() * BW, y = b.y0 - 0.5 + Math.random() * BH;
+    const a = Math.random() * Math.PI * 2, v = 2.5 + Math.random() * 4;
+    particulas.push({ forma: "esquirla", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, vida: 0.6 + Math.random() * 0.4,
+      color: Math.random() < 0.5 ? C.hielo : C.hieloClaro, t: 0.18 + Math.random() * 0.22, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14 });
+  }
+  chispas(b.x0 + BW / 2 - 0.5, b.y0 + BH / 2 - 0.5, "#FFFFFF", 10);
+}
+
+// El objeto vuela desde el bloque hasta su casilla del marcador
+function volar(tipo, x, y) {
+  const chip = document.getElementById({ llave: "obj-llave", huevo: "obj-huevo", bolaNieve: "obj-bola" }[tipo]);
+  const rc = chip.getBoundingClientRect(), rl = lienzo.getBoundingClientRect();
+  const tx = (rc.left + rc.width / 2 - rl.left - OX - T / 2) / T, ty = (rc.top + rc.height / 2 - rl.top - OY - T / 2) / T;
+  voladores.push({ tipo, x0: x, y0: y, tx, ty, t: -0.25, chip });
+}
+
+function mostrarAviso(t, s, seg) { mostrarBanner(t, s); aviso = seg; }
 const dist2 = ([x, y], j) => (x - j.x) ** 2 + (y - j.y) ** 2;
 
 function sumar(n, x, y, etiqueta) {
@@ -228,10 +264,17 @@ function perderVida() {
 }
 
 function ganarNivel() {
-  const bonus = A.puntos.nivel * glaciar();
-  puntos += bonus; if (puntos > record) { record = puntos; guardarRecord(); }
-  Sonido.nivel(); cambiarEstado("nivelOK"); temporizador = 2.4;
-  mostrarBanner(`¡Nivel superado!`, `+${bonus} puntos`);
+  if (estado !== "jugando") return;
+  bonusNivel = A.puntos.nivel * glaciar();
+  puntos += bonusNivel; if (puntos > record) { record = puntos; guardarRecord(); }
+  actualizarHUD();
+  Musica.parar(); Sonido.nivel(); cambiarEstado("nivelOK"); temporizador = 3.2;
+  mostrarBanner("¡Nivel superado!", "+0 puntos");
+  for (let k = 0; k < 90; k++) {
+    const cols = [C.naranja, C.amarillo, C.rosa, "#8FE6FF", "#FFFFFF"];
+    particulas.push({ forma: "confeti", x: Math.random() * W - 0.5, y: -1 - Math.random() * 4, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3,
+      vida: 3 + Math.random(), color: cols[k % cols.length], t: 0.18 + Math.random() * 0.12, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, g: 0.6 });
+  }
 }
 
 // ---------- Bucle ----------
@@ -246,10 +289,20 @@ function actualizar(dt) {
   tiempo += dt;
   sacudida = Math.max(0, sacudida - dt);
   particulas = particulas.filter((p) => (p.vida -= dt) > 0);
-  particulas.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * dt; });
+  particulas.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * (p.g ?? 1) * dt; if (p.vr) p.rot += p.vr * dt; });
+  voladores = voladores.filter((v) => {
+    v.t += dt / 0.75;
+    if (v.t >= 1) { v.chip.classList.remove("llega"); void v.chip.offsetWidth; v.chip.classList.add("llega"); Sonido.ting(); return false; }
+    return true;
+  });
   textos = textos.filter((t) => (t.vida -= dt) > 0);
   textos.forEach((t) => (t.y -= dt * 0.9));
-  if (bloques) bloques.forEach((b) => b.abierto && (b.anim = Math.min(1, b.anim + dt * 3)));
+  if (bloques) bloques.forEach((b) => {
+    if (!b.abierto) return;
+    if (b.rompe > 0) b.rompe = Math.max(0, b.rompe - dt); else b.anim = Math.min(1, b.anim + dt * 3);
+  });
+  if (estado === "nivelOK") $("#banner-s").textContent = `+${Math.round(bonusNivel * Math.min(1, (3.2 - temporizador) / 1.2)).toLocaleString("es-ES")} puntos`;
+  if (aviso > 0 && estado === "jugando") { aviso -= dt; if (aviso <= 0) $("#banner").hidden = true; }
 
   if (estado === "intro") {
     temporizador -= dt;
@@ -267,6 +320,7 @@ function actualizar(dt) {
   if (estado !== "jugando") return;
 
   invulnerable = Math.max(0, invulnerable - dt);
+  if (puertaAbierta) caminoPuerta = camino(jugador.x, jugador.y, PUERTA_X, 1);
   // Jugador: si sueltas, se para al llegar al centro de la casilla
   if (teclas.length || jugador.prog > 0) {
     if (jugador.prog > 0 && jugador.dir && teclas.length && teclas[teclas.length - 1] === OPUESTA[jugador.dir]) {
@@ -315,10 +369,27 @@ function dibujar() {
   if (sacudida > 0) ctx.translate((Math.random() - 0.5) * 8 * sacudida, (Math.random() - 0.5) * 8 * sacudida);
   dibujarMuro();
   dibujarSuelo();
+  if (puertaAbierta && estado === "jugando") dibujarCamino();
   bloques.forEach(dibujarBloque);
+  if (puertaAbierta && estado === "jugando") dibujarIndicadorPuerta();
   enemigos.forEach(dibujarEnemigo);
   if (estado !== "fin") dibujarJugador();
-  particulas.forEach((p) => { ctx.globalAlpha = Math.min(1, p.vida * 2); ctx.fillStyle = p.color; const s = p.t * T; ctx.fillRect(px(p.x) - s / 2, py(p.y) - s / 2, s, s); });
+  particulas.forEach((p) => {
+    ctx.globalAlpha = Math.min(1, p.vida * 2); ctx.fillStyle = p.color; const s = p.t * T;
+    if (p.forma) {
+      ctx.save(); ctx.translate(px(p.x), py(p.y)); ctx.rotate(p.rot);
+      if (p.forma === "esquirla") { ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.7, s * 0.6); ctx.lineTo(-s * 0.6, s * 0.4); ctx.closePath(); ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = C.tinta; ctx.stroke(); }
+      else ctx.fillRect(-s / 2, -s / 4, s, s / 2);
+      ctx.restore();
+    } else ctx.fillRect(px(p.x) - s / 2, py(p.y) - s / 2, s, s);
+  });
+  ctx.globalAlpha = 1;
+  voladores.forEach((v) => {
+    const t = Math.max(0, v.t), e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    const x = v.x0 + (v.tx - v.x0) * e, y = v.y0 + (v.ty - v.y0) * e - Math.sin(t * Math.PI) * 2.2;
+    ctx.save(); ctx.translate(px(x), py(y)); const esc = 1.5 - t * 0.6; ctx.scale(esc, esc);
+    Iconos[v.tipo](ctx, T * 1.15, tiempo); ctx.restore();
+  });
   ctx.globalAlpha = 1;
   textos.forEach((t) => {
     ctx.globalAlpha = Math.min(1, t.vida * 1.5);
@@ -350,6 +421,39 @@ function dibujarMuro() {
     ctx.strokeStyle = C.hieloClaro; ctx.lineWidth = Math.max(2, T * 0.09);
     for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(cx + k * r * 0.3, base); ctx.lineTo(cx + k * r * 0.3, base - r * 0.6 * Math.cos(k * 0.5)); ctx.stroke(); }
   }
+  // Cartel de SALIDA
+  const fs = Math.max(11, Math.round(T * 0.52));
+  ctx.font = `${fs}px "Lilita One", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const tw = ctx.measureText("SALIDA").width + T * 0.4, sx = cx + r * 1.35 + T * 0.25 + tw / 2, sy = OY + T * 0.35;
+  ctx.fillStyle = puertaAbierta ? C.amarillo : "#E2F7FF"; ctx.strokeStyle = C.tinta; ctx.lineWidth = Math.max(1.5, T * 0.07);
+  ctx.beginPath(); ctx.roundRect(sx - tw / 2, sy - fs * 0.7, tw, fs * 1.4, T * 0.15); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.tinta; ctx.fillText("SALIDA", sx, sy + 1);
+  ctx.beginPath(); ctx.moveTo(sx - tw / 2 - T * 0.05, sy); ctx.lineTo(sx - tw / 2 - T * 0.3, sy - fs * 0.35); ctx.lineTo(sx - tw / 2 - T * 0.3, sy + fs * 0.35); ctx.closePath();
+  ctx.fillStyle = puertaAbierta ? C.amarillo : "#E2F7FF"; ctx.fill(); ctx.stroke();
+  ctx.textBaseline = "alphabetic";
+}
+
+function dibujarIndicadorPuerta() {
+  // Flecha que bota y anillo en la casilla de entrada al iglú
+  {
+    const bote = Math.abs(Math.sin(tiempo * 5)) * T * 0.35, ax = px(PUERTA_X), ay = py(2) + bote;
+    ctx.save(); ctx.globalAlpha = 0.5 + 0.4 * Math.sin(tiempo * 8);
+    ctx.strokeStyle = C.amarillo; ctx.lineWidth = T * 0.12; ctx.beginPath(); ctx.arc(px(PUERTA_X), py(1), T * 0.55, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = C.amarillo; ctx.strokeStyle = C.tinta; ctx.lineWidth = Math.max(2, T * 0.08);
+    ctx.beginPath(); ctx.moveTo(ax, ay - T * 0.45); ctx.lineTo(ax + T * 0.35, ay); ctx.lineTo(ax + T * 0.13, ay); ctx.lineTo(ax + T * 0.13, ay + T * 0.4);
+    ctx.lineTo(ax - T * 0.13, ay + T * 0.4); ctx.lineTo(ax - T * 0.13, ay); ctx.lineTo(ax - T * 0.35, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+}
+
+function dibujarCamino() {
+  // Puntos brillantes que marcan el camino de vuelta al iglú
+  caminoPuerta.forEach(([x, y], k) => {
+    if (k === 0) return;
+    const a = 0.35 + 0.35 * Math.sin(tiempo * 8 - k * 0.5);
+    ctx.globalAlpha = 0.45 + a * 0.6; ctx.fillStyle = C.amarillo; ctx.strokeStyle = C.tinta; ctx.lineWidth = Math.max(1, T * 0.05);
+    ctx.beginPath(); ctx.arc(px(x), py(y), T * 0.17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
 }
 
 function dibujarSuelo() {
@@ -369,7 +473,7 @@ function dibujarSuelo() {
 function dibujarBloque(b) {
   const X = OX + b.x0 * T, Y = OY + b.y0 * T, Wb = BW * T, Hb = BH * T, r = T * 0.28, m = T * 0.08;
   ctx.lineWidth = Math.max(2, T * 0.1); ctx.strokeStyle = C.tinta;
-  if (!b.abierto) {
+  if (!b.abierto || b.rompe > 0) {
     redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.fillStyle = C.hieloOscuro; ctx.fill();
     redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2 - T * 0.22, r); ctx.fillStyle = C.hielo; ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.75)";
@@ -377,7 +481,23 @@ function dibujarBloque(b) {
     redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.stroke();
     // progreso del perímetro: brillo en las esquinas cuando falta poco
     const hechas = b.borde.filter(([x, y]) => huellas[y][x]).length / b.borde.length;
-    if (hechas > 0.5) { ctx.globalAlpha = (hechas - 0.5) * 1.6; ctx.strokeStyle = C.amarillo; redondo(X + m * 2.5, Y + m * 2.5, Wb - m * 5, Hb - m * 5, r * 0.7); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (hechas > 0.4 && !b.abierto) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, (hechas - 0.4) * 1.8); ctx.strokeStyle = C.amarillo;
+      ctx.lineWidth = T * (0.06 + hechas * 0.1); ctx.shadowColor = C.amarillo; ctx.shadowBlur = T * hechas * (0.6 + 0.3 * Math.sin(tiempo * 10));
+      redondo(X + m * 2.5, Y + m * 2.5, Wb - m * 5, Hb - m * 5, r * 0.7); ctx.stroke(); ctx.restore();
+    }
+    if (b.abierto) {
+      // Grieta y destello mientras se rompe
+      const k = 1 - b.rompe / 0.22;
+      ctx.save(); ctx.strokeStyle = C.tinta; ctx.lineWidth = Math.max(1.5, T * 0.07); ctx.beginPath();
+      const cx0 = X + Wb / 2, cy0 = Y + Hb / 2;
+      for (const [dx, dy] of [[-0.45, -0.4], [0.4, -0.35], [0.45, 0.4], [-0.4, 0.42], [0.05, -0.5]]) {
+        ctx.moveTo(cx0, cy0); ctx.lineTo(cx0 + dx * Wb * k * 0.6 + (dy * T * 0.3), cy0 + dy * Hb * k);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = k * 0.85; ctx.fillStyle = "#FFFFFF"; redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.fill();
+      ctx.restore();
+    }
     return;
   }
   // Bloque abierto
@@ -446,7 +566,8 @@ function empezarNivel() {
   const nuevo = nivelEnGlaciar() === 1 && glaciar() > 1
     ? Object.values(A.enemigos).find((en) => en.desdeGlaciar === glaciar()) : null;
   cambiarEstado("intro"); temporizador = 1.8;
-  mostrarBanner(`Glaciar ${glaciar()} · Nivel ${nivelEnGlaciar()}`, nuevo ? `¡Nuevo enemigo: ${nuevo.nombre}!` : "Encuentra la llave y el huevo dorado");
+  const sub = nuevo ? `¡Nuevo enemigo: ${nuevo.nombre}!` : nivel > 1 ? "¡Ahora más rápido!" : "Encuentra la llave y el huevo dorado";
+  mostrarBanner(`Glaciar ${glaciar()} · Nivel ${nivelEnGlaciar()}`, sub);
 }
 function nuevaPartida() {
   nivel = 1; puntos = 0; vidas = A.vidas; Sonido.iniciar(); empezarNivel();
