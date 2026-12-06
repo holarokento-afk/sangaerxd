@@ -209,10 +209,28 @@ const Iconos = {
     ctx.restore();
   },
   bolaNieve(ctx, t, tiempo) {
-    ctx.save(); ctx.shadowColor = "#8FE6FF"; ctx.shadowBlur = t * 0.5;
-    elipse(ctx, 0, 0, 0.24 * t, 0.24 * t); trazo(ctx, t, "#fff"); ctx.shadowBlur = 0;
-    for (let k = 0; k < 4; k++) { const a = tiempo * 2 + k * Math.PI / 2; elipse(ctx, Math.cos(a) * 0.34 * t, Math.sin(a) * 0.34 * t, 0.035 * t, 0.035 * t); ctx.fillStyle = "#8FE6FF"; ctx.fill(); }
-    elipse(ctx, -0.08 * t, -0.08 * t, 0.06 * t, 0.06 * t); ctx.fillStyle = "#D6F6FF"; ctx.fill();
+    // Bola de nieve con relieve, escarcha y copos girando alrededor
+    const r = 0.31 * t;
+    ctx.save();
+    elipse(ctx, 0, r * 1.05, r * 0.85, r * 0.22); ctx.fillStyle = "rgba(10,26,46,.35)"; ctx.fill();
+    ctx.shadowColor = "#8FE6FF"; ctx.shadowBlur = t * (0.25 + 0.12 * Math.sin(tiempo * 4));
+    const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.55, "#E6F7FF"); g.addColorStop(1, "#9FD3F0");
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = Math.max(1.5, t * 0.035); ctx.strokeStyle = TINTA; ctx.stroke();
+    // textura de nieve
+    ctx.fillStyle = "rgba(120,180,220,.45)";
+    for (const [x, y, s] of [[0.3, 0.25, 0.09], [-0.25, 0.4, 0.07], [0.45, -0.1, 0.06], [-0.05, 0.55, 0.05], [0.1, 0.05, 0.05]]) { ctx.beginPath(); ctx.arc(x * r, y * r, s * r, 0, Math.PI * 2); ctx.fill(); }
+    // brillo
+    elipse(ctx, -r * 0.38, -r * 0.42, r * 0.26, r * 0.16, -0.6); ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fill();
+    // copos girando
+    for (let k = 0; k < 4; k++) {
+      const a = tiempo * 1.6 + k * Math.PI / 2, cx = Math.cos(a) * r * 1.55, cy = Math.sin(a) * r * 1.2, s = r * 0.26;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a * 2); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = Math.max(1.2, t * 0.022); ctx.lineCap = "round";
+      ctx.shadowColor = "#8FE6FF"; ctx.shadowBlur = t * 0.08;
+      ctx.beginPath(); for (let j = 0; j < 3; j++) { const b = j * Math.PI / 3; ctx.moveTo(-Math.cos(b) * s, -Math.sin(b) * s); ctx.lineTo(Math.cos(b) * s, Math.sin(b) * s); } ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
   },
   enemigo(ctx, t) {
