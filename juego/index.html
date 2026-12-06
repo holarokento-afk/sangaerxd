@@ -42,6 +42,10 @@
   .obj{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;border:2px solid #2E5A84;color:#6F95B8;font-size:13px;transition:.2s}
   .obj.on{border-color:var(--tinta);background:var(--amarillo);color:var(--tinta);transform:scale(1.06)}
   .obj.on.bola{background:var(--hielo)}
+  .obj:not(.on):not(.bola){animation:falta 1.6s ease-in-out infinite}
+  @keyframes falta{50%{border-color:#5E93C4;color:#B5D3EE}}
+  .obj.llega{animation:llega .6s cubic-bezier(.3,1.8,.5,1)}
+  @keyframes llega{0%{transform:scale(1.6);box-shadow:0 0 0 8px rgba(255,210,63,.6)}100%{transform:scale(1.06);box-shadow:0 0 0 0 rgba(255,210,63,0)}}
 
   /* Tablero */
   .tablero{display:grid;place-items:center;padding:0 8px;min-height:0}
@@ -128,7 +132,7 @@
       <h1 class="logo" id="titulo-nombre">SANGAER: Fuga Helada</h1>
       <div class="instr">
         <p>Camina alrededor de un <b>bloque de hielo</b> hasta rodearlo entero con tus huellas y se abrirá.</p>
-        <p>Encuentra la <b>🗝️ llave</b> y el <b>🥚 huevo dorado</b> para abrir el iglú de salida.</p>
+        <p>Encuentra la <b>🗝️ llave</b> y el <b>🥚 huevo dorado</b> para abrir el iglú de <b>salida</b>, y vuelve a él para pasar de nivel.</p>
         <p>Los <b>peces</b> dan puntos. Con la <b>❄️ bola de nieve</b> puedes eliminar a un enemigo.</p>
       </div>
       <div class="enemigos">
