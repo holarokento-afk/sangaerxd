@@ -31,7 +31,7 @@
     <a href="#podio">Top</a>
     <a href="#todos">Vídeos</a>
     <a href="#hector">Sobre mí</a>
-    <a href="/juego/">Juego</a>
+    <a href="#juego">Juego</a>
   </nav>
   <a class="btn-sub" data-canal target="_blank" rel="noopener">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z"/></svg>
@@ -106,6 +106,25 @@
     <p class="cab-sub">Lo último que ha subido al canal.</p>
   </div>
   <div class="ultimo" id="ultimo-grid"></div>
+</section>
+
+<!-- ============ JUEGO + RANKING ============ -->
+<section class="banda banda-juego" id="juego">
+  <div class="juego-caja">
+    <div class="juego-info">
+      <p class="juego-etiqueta">🎮 El juego oficial del canal</p>
+      <h2>Fuga Helada</h2>
+      <p class="juego-texto">Rodea los bloques de hielo, encuentra la llave y el logo de SANGAER y escapa antes de que te pillen. En cada nivel, un mundo nuevo… y un bicho más.</p>
+      <a class="btn btn-grande" href="/juego/">🐧 Jugar ahora</a>
+      <a class="juego-captura" href="/juego/" tabindex="-1" aria-hidden="true"><img src="/juego/captura.webp" alt="" loading="lazy"></a>
+    </div>
+    <div class="ranking">
+      <h3>🏆 Ranking de jugadores</h3>
+      <div class="record-top" id="record-top" hidden></div>
+      <ol class="ranking-lista" id="ranking-lista"><li class="ranking-vacio">Cargando el ranking…</li></ol>
+      <p class="ranking-nota">Al terminar una partida, escribe tu nombre para aparecer aquí.</p>
+    </div>
+  </div>
 </section>
 
 <!-- ============ PODIO ============ -->
@@ -227,6 +246,7 @@
   </symbol>
 </svg>
 
+<script src="/juego/ranking.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
