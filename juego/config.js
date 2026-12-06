@@ -31,7 +31,7 @@ const AJUSTES = {
   //   Los puntos salen de la rareza (ver "puntosMeme"). Puedes añadir, quitar o cambiar los que quieras.
   memes: [
     { icono: "😂", texto: "ME MEO", rareza: "comun" },
-    { icono: "💀", texto: "ME MUERO", rareza: "comun" },
+    { icono: "🤣", texto: "ME MUERO", rareza: "comun" },
     { icono: "🤡", texto: "PAYASO", rareza: "comun" },
     { icono: "", texto: "LOL", rareza: "comun" },
     { icono: "", texto: "OMG", rareza: "comun" },
