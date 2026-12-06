@@ -213,7 +213,10 @@ function abrirBloque(b) {
       destello = Math.max(destello, 0.45); sacudida = Math.max(sacudida, 0.3); chispas(cx, cy, C.amarillo, 50); confeti(cx, cy, 50);
       if (!tieneLlave) mostrarAviso("¡LOGO SANGAER!", "Ahora busca la llave", 1.8);
       break;
-    case "bolaNieve": tieneBola = true; texto(cx, cy, "¡BOLA DE NIEVE!", C.hieloClaro); despues(Sonido.objeto); volar("bolaNieve", cx, cy); break;
+    case "bolaNieve":
+      tieneBola = true; texto(cx, cy, "¡BOLA DE NIEVE!", C.hieloClaro); despues(Sonido.objeto); volar("bolaNieve", cx, cy);
+      chispas(cx, cy, "#BFF3FF", 30); mostrarAviso("¡PROTEGIDO!", "Choca con un bicho para congelarlo", 2.2);
+      break;
     case "enemigo": {
       const sitio = b.borde.slice().sort((p, q) => dist2(q, jugador) - dist2(p, jugador))[0];
       enemigos.push(crearEnemigo(tipoAlAzar(), sitio, 0.6));
@@ -284,8 +287,10 @@ function choques() {
     if (Math.abs(ex - jx) < 0.62 && Math.abs(ey - jy) < 0.62) {
       if (tieneBola) {
         tieneBola = false; enemigos.splice(k, 1);
-        chispas(ex, ey, C.hieloClaro, 26); sumar(A.puntos.enemigo, ex, ey, "¡ZAS!");
-        Sonido.golpe(); sacudida = 0.25; invulnerable = 0.4;
+        chispas(ex, ey, C.hieloClaro, 26); sumar(A.puntos.enemigo, ex, ey, "¡CONGELADO!");
+        for (let q = 0; q < 16; q++) { const a = (q / 16) * Math.PI * 2, v = 3 + Math.random() * 3;
+          particulas.push({ forma: "esquirla", x: jx, y: jy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, vida: 0.7, color: "#D6F6FF", t: 0.16, rot: a, vr: 8 }); }
+        Sonido.golpe(); Sonido.crack(); sacudida = 0.3; invulnerable = 0.4; destello = Math.max(destello, 0.25);
       } else { perderVida(); }
       return;
     }
@@ -656,8 +661,30 @@ function dibujarJugador() {
   const parpadeo = invulnerable > 0 && estado === "jugando" && Math.floor(tiempo * 12) % 2;
   if (parpadeo) return;
   ctx.save(); ctx.translate(px(x), py(y) - T * 0.08);
-  if (tieneBola) { ctx.shadowColor = "#BFF3FF"; ctx.shadowBlur = T * (0.7 + Math.sin(tiempo * 8) * 0.3); }
   Personajes.pinguino(ctx, T * 1.25, jugador.mira, jugador.paso, estado === "muerto");
+  if (tieneBola && estado !== "muerto") dibujarEscudo();
+  ctx.restore();
+}
+function dibujarEscudo() {
+  // Burbuja de hielo alrededor del pingüino mientras tiene la bola de nieve
+  const r = T * (0.92 + 0.05 * Math.sin(tiempo * 5));
+  ctx.save();
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+  g.addColorStop(0, "rgba(255,255,255,.45)"); g.addColorStop(0.65, "rgba(150,225,255,.28)"); g.addColorStop(1, "rgba(90,190,255,.65)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowColor = "#8FE6FF"; ctx.shadowBlur = T * (0.5 + 0.25 * Math.sin(tiempo * 8));
+  ctx.lineWidth = Math.max(2.5, T * 0.13); ctx.strokeStyle = "#BFF3FF"; ctx.stroke();
+  ctx.lineWidth = Math.max(1, T * 0.04); ctx.strokeStyle = "#1B1038"; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(0, 0, r + T * 0.07, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = Math.max(1.5, T * 0.06); ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.78, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+  // copos que giran
+  for (let k = 0; k < 3; k++) {
+    const a = tiempo * 2.2 + k * (Math.PI * 2 / 3), cx = Math.cos(a) * r, cy = Math.sin(a) * r, s = T * 0.13;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-a * 2); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = Math.max(1.2, T * 0.045);
+    ctx.beginPath(); for (let j = 0; j < 3; j++) { const b = j * Math.PI / 3; ctx.moveTo(-Math.cos(b) * s, -Math.sin(b) * s); ctx.lineTo(Math.cos(b) * s, Math.sin(b) * s); } ctx.stroke();
+    ctx.restore();
+  }
   ctx.restore();
 }
 function dibujarEnemigo(e) {
@@ -697,7 +724,8 @@ function cambiarEstado(n) {
     Musica.parar(); Sonido.finPartida();
   }
   if (n === "jugando" || n === "intro") Musica.sonar();
-  if (n === "pausa" || n === "titulo") Musica.parar();
+  if (n === "pausa") Musica.parar();
+  if (n === "titulo") { if (Sonido.ctx) Musica.sonar("menu"); else Musica.parar(); }
   if (n !== "jugando" && n !== "intro") teclas.length = 0;
 }
 function mostrarBanner(t, s) { $("#banner-t").textContent = t; $("#banner-s").textContent = s; $("#banner").hidden = false; }
@@ -793,7 +821,11 @@ $("#form-ranking").addEventListener("submit", async (e) => {
 $("#btn-pausa").addEventListener("click", alternarPausa);
 $("#btn-seguir").addEventListener("click", alternarPausa);
 $("#btn-salir").addEventListener("click", () => { cambiarEstado("titulo"); pintarTitulo(); });
-$("#btn-sonido").addEventListener("click", () => { const on = Sonido.alternar(); $("#btn-sonido").setAttribute("aria-pressed", on); $("#btn-sonido").textContent = on ? "🔊" : "🔇"; if (on && estado === "jugando") Musica.sonar(); });
+$("#btn-sonido").addEventListener("click", () => { const on = Sonido.alternar(); $("#btn-sonido").setAttribute("aria-pressed", on); $("#btn-sonido").textContent = on ? "🔊" : "🔇"; if (on && estado === "jugando") Musica.sonar(); if (on && estado === "titulo") Musica.sonar("menu"); });
+// La música del menú empieza con el primer toque (los navegadores no dejan sonar nada antes)
+const arrancarAudio = () => { Sonido.iniciar(); if (estado === "titulo") Musica.sonar("menu"); };
+addEventListener("pointerdown", arrancarAudio, { once: true });
+addEventListener("keydown", arrancarAudio, { once: true });
 
 function pintarTitulo() {
   $("#titulo-nombre").textContent = A.nombre;
