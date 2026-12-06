@@ -23,8 +23,39 @@ const AJUSTES = {
     huevo: 1,          // el logo de SANGAER: también hace falta
     bolaNieve: 1,      // te deja eliminar a un enemigo al chocar
     enemigo: 1,        // un enemigo dormido que se despierta
-    pez: 10,           // peces dorados = puntos
+    meme: 10,          // memes al azar (ver lista de abajo) = puntos
   },
+
+  // --- Banco de memes (salen al azar en los bloques) ---
+  //   icono: un emoji (opcional) · texto: lo que pone · rareza: comun, raro, epico o legendario
+  //   Los puntos salen de la rareza (ver "puntosMeme"). Puedes añadir, quitar o cambiar los que quieras.
+  memes: [
+    { icono: "😂", texto: "ME MEO", rareza: "comun" },
+    { icono: "💀", texto: "ME MUERO", rareza: "comun" },
+    { icono: "🤡", texto: "PAYASO", rareza: "comun" },
+    { icono: "", texto: "LOL", rareza: "comun" },
+    { icono: "", texto: "OMG", rareza: "comun" },
+    { icono: "", texto: "BRUH", rareza: "comun" },
+    { icono: "😳", texto: "¿QUÉ?", rareza: "comun" },
+    { icono: "🦆", texto: "CUAC", rareza: "comun" },
+    { icono: "🗿", texto: "MOAI", rareza: "raro" },
+    { icono: "", texto: "GG", rareza: "raro" },
+    { icono: "", texto: "F", rareza: "raro" },
+    { icono: "", texto: "NOOB", rareza: "raro" },
+    { icono: "", texto: "EZ", rareza: "raro" },
+    { icono: "🤖", texto: "NPC", rareza: "raro" },
+    { icono: "", texto: "POV", rareza: "raro" },
+    { icono: "😎", texto: "CHULO", rareza: "raro" },
+    { icono: "🐺", texto: "SIGMA", rareza: "epico" },
+    { icono: "✨", texto: "+1000 AURA", rareza: "epico" },
+    { icono: "😏", texto: "RIZZ", rareza: "epico" },
+    { icono: "🔥", texto: "ON FIRE", rareza: "epico" },
+    { icono: "👑", texto: "REY", rareza: "epico" },
+    { icono: "", texto: "XD", rareza: "legendario" },
+  ],
+  puntosMeme: { comun: 100, raro: 250, epico: 500, legendario: 1000 },
+  // Probabilidad de cada rareza (cuanto más alto, más sale)
+  probMeme: { comun: 6, raro: 3, epico: 1.5, legendario: 0.5 },
 
   // --- Puntos ---
   puntos: { pez: 100, huevo: 500, llave: 200, enemigo: 300, nivel: 1000 },
