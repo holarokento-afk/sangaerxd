@@ -128,7 +128,44 @@ const Personajes = {
   },
 };
 
+// Colores de las pegatinas de meme según la rareza
+const RAREZA = {
+  comun: { fondo: "#FFFFFF", texto: "#1B1038", borde: "#1B1038" },
+  raro: { fondo: "#5BC0FF", texto: "#FFFFFF", borde: "#1B1038" },
+  epico: { fondo: "#B15CFF", texto: "#FFFFFF", borde: "#1B1038" },
+  legendario: { fondo: "#FFD23F", texto: "#1B1038", borde: "#1B1038" },
+};
+function pegatinaMeme(ctx, m, w, h, tiempo) {
+  // Pegatina de meme centrada en (0,0), de tamaño w x h
+  const c = RAREZA[m.rareza] || RAREZA.comun;
+  ctx.save(); ctx.rotate(Math.sin(tiempo * 2.4 + m.texto.length) * 0.06);
+  if (m.rareza === "legendario") {
+    // rayos girando detrás
+    ctx.save(); ctx.rotate(tiempo * 1.2); ctx.fillStyle = "rgba(255,210,63,.45)";
+    for (let k = 0; k < 10; k++) { ctx.rotate(Math.PI / 5); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w * 0.75, -w * 0.09); ctx.lineTo(w * 0.75, w * 0.09); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  if (m.rareza === "epico" || m.rareza === "legendario") { ctx.shadowColor = c.fondo; ctx.shadowBlur = h * (0.35 + 0.15 * Math.sin(tiempo * 6)); }
+  ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, h * 0.22);
+  ctx.fillStyle = "#FFFFFF"; ctx.fill(); ctx.shadowBlur = 0;
+  ctx.lineWidth = Math.max(2, h * 0.07); ctx.strokeStyle = c.borde; ctx.stroke();
+  const p = h * 0.09;
+  ctx.beginPath(); ctx.roundRect(-w / 2 + p, -h / 2 + p, w - p * 2, h - p * 2, h * 0.15); ctx.fillStyle = c.fondo; ctx.fill();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  let fs = h * (m.icono ? 0.3 : 0.55);
+  ctx.font = `${Math.round(fs)}px "Lilita One", sans-serif`;
+  while (ctx.measureText(m.texto).width > w * 0.86 && fs > 6) { fs *= 0.9; ctx.font = `${Math.round(fs)}px "Lilita One", sans-serif`; }
+  const ty = m.icono ? h * 0.24 : h * 0.03;
+  ctx.lineJoin = "round"; ctx.lineWidth = fs * 0.22; ctx.strokeStyle = c.texto === "#FFFFFF" ? "#1B1038" : "#FFFFFF";
+  ctx.strokeText(m.texto, 0, ty); ctx.fillStyle = c.texto; ctx.fillText(m.texto, 0, ty);
+  if (m.icono) { ctx.font = `${Math.round(h * 0.42)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillStyle = "#000"; ctx.fillText(m.icono, 0, -h * 0.13); }
+  ctx.restore();
+}
+
 const Iconos = {
+  meme(ctx, t, tiempo, b) {
+    if (b && b.meme) pegatinaMeme(ctx, b.meme, t * 1.25, t * 0.82, tiempo);
+  },
   pez(ctx, t, tiempo) {
     ctx.save(); ctx.rotate(Math.sin(tiempo * 3) * 0.12);
     ctx.beginPath(); ctx.moveTo(0.2 * t, 0); ctx.lineTo(0.38 * t, -0.14 * t); ctx.lineTo(0.38 * t, 0.14 * t); ctx.closePath(); trazo(ctx, t, "#FFB020");
@@ -145,11 +182,16 @@ const Iconos = {
     elipse(ctx, -0.16 * t, -0.05 * t, 0.06 * t, 0.06 * t); ctx.fillStyle = "#123459"; ctx.fill(); ctx.stroke();
     ctx.restore();
   },
-  huevo(ctx, t, tiempo) {
+  huevo(ctx, t, tiempo, b) {
     // El objeto especial es el logo de SANGAER (si no carga, se dibuja un huevo dorado)
     if (LOGO.complete && LOGO.naturalWidth) {
       const s = t * 0.7;
       ctx.save(); ctx.rotate(Math.sin(tiempo * 2.5) * 0.15);
+      if (b) { // dentro del bloque: rayos dorados girando detrás
+        ctx.save(); ctx.rotate(tiempo * 1.5); ctx.fillStyle = "rgba(255,210,63,.55)";
+        for (let k = 0; k < 12; k++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(s * 1.15, -s * 0.12); ctx.lineTo(s * 1.15, s * 0.12); ctx.closePath(); ctx.fill(); }
+        ctx.restore(); const lat = 1 + 0.07 * Math.sin(tiempo * 7); ctx.scale(lat, lat);
+      }
       ctx.shadowColor = "#FFD23F"; ctx.shadowBlur = t * (0.5 + Math.sin(tiempo * 4) * 0.25);
       ctx.beginPath(); ctx.arc(0, 0, s / 2 + t * 0.03, 0, Math.PI * 2); ctx.fillStyle = "#FFD23F"; ctx.fill();
       ctx.shadowBlur = 0; ctx.drawImage(LOGO, -s / 2, -s / 2, s, s);
