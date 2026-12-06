@@ -185,7 +185,7 @@ function abrirBloque(b) {
   switch (b.dentro) {
     case "pez": sumar(A.puntos.pez * glaciar(), cx, cy); despues(Sonido.pez); break;
     case "llave": tieneLlave = true; sumar(A.puntos.llave, cx, cy, "¡LLAVE!"); despues(Sonido.llave); volar("llave", cx, cy); break;
-    case "huevo": tieneHuevo = true; sumar(A.puntos.huevo, cx, cy, "¡HUEVO DORADO!"); despues(Sonido.objeto); volar("huevo", cx, cy); break;
+    case "huevo": tieneHuevo = true; sumar(A.puntos.huevo, cx, cy, "¡LOGO SANGAER!"); despues(Sonido.objeto); volar("huevo", cx, cy); break;
     case "bolaNieve": tieneBola = true; texto(cx, cy, "¡BOLA DE NIEVE!", C.hieloClaro); despues(Sonido.objeto); volar("bolaNieve", cx, cy); break;
     case "enemigo": {
       const sitio = b.borde.slice().sort((p, q) => dist2(q, jugador) - dist2(p, jugador))[0];
@@ -369,6 +369,7 @@ function dibujar() {
   if (sacudida > 0) ctx.translate((Math.random() - 0.5) * 8 * sacudida, (Math.random() - 0.5) * 8 * sacudida);
   dibujarMuro();
   dibujarSuelo();
+  dibujarAlfombra();
   if (puertaAbierta && estado === "jugando") dibujarCamino();
   bloques.forEach(dibujarBloque);
   if (puertaAbierta && estado === "jugando") dibujarIndicadorPuerta();
@@ -454,6 +455,25 @@ function dibujarCamino() {
     ctx.beginPath(); ctx.arc(px(x), py(y), T * 0.17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   });
   ctx.globalAlpha = 1;
+}
+
+function dibujarAlfombra() {
+  // Alfombra de SALIDA bajo el iglú: con candado mientras está cerrada, dorada y brillante al abrirse
+  const X = OX + PUERTA_X * T, Y = OY + T, m = T * 0.06;
+  ctx.save();
+  if (puertaAbierta) { ctx.shadowColor = C.amarillo; ctx.shadowBlur = T * (0.6 + 0.4 * Math.sin(tiempo * 8)); }
+  ctx.fillStyle = puertaAbierta ? C.amarillo : "#8FB3CC"; ctx.strokeStyle = C.tinta; ctx.lineWidth = Math.max(1.5, T * 0.07);
+  ctx.beginPath(); ctx.roundRect(X + m, Y + m, T - m * 2, T - m * 2, T * 0.18); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  const cx = X + T / 2, cy = Y + T / 2;
+  if (!puertaAbierta) {
+    ctx.fillStyle = C.tinta; ctx.fillRect(cx - T * 0.17, cy - T * 0.02, T * 0.34, T * 0.26);
+    ctx.beginPath(); ctx.arc(cx, cy - T * 0.02, T * 0.12, Math.PI, 0); ctx.lineWidth = Math.max(1.5, T * 0.07); ctx.stroke();
+  } else {
+    ctx.fillStyle = C.tinta; ctx.beginPath(); ctx.moveTo(cx, cy - T * 0.26); ctx.lineTo(cx + T * 0.22, cy + T * 0.04); ctx.lineTo(cx - T * 0.22, cy + T * 0.04); ctx.closePath(); ctx.fill();
+    ctx.fillRect(cx - T * 0.08, cy + T * 0.02, T * 0.16, T * 0.2);
+  }
+  ctx.restore();
 }
 
 function dibujarSuelo() {
@@ -566,7 +586,7 @@ function empezarNivel() {
   const nuevo = nivelEnGlaciar() === 1 && glaciar() > 1
     ? Object.values(A.enemigos).find((en) => en.desdeGlaciar === glaciar()) : null;
   cambiarEstado("intro"); temporizador = 1.8;
-  const sub = nuevo ? `¡Nuevo enemigo: ${nuevo.nombre}!` : nivel > 1 ? "¡Ahora más rápido!" : "Encuentra la llave y el huevo dorado";
+  const sub = nuevo ? `¡Nuevo enemigo: ${nuevo.nombre}!` : nivel > 1 ? "¡Ahora más rápido!" : "Encuentra la llave y el logo SANGAER";
   mostrarBanner(`Glaciar ${glaciar()} · Nivel ${nivelEnGlaciar()}`, sub);
 }
 function nuevaPartida() {
