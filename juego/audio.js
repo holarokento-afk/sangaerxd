@@ -1,7 +1,7 @@
 /* =========================================================
    SANGAER: FUGA HELADA · sonido y música
    Todo se genera en directo con Web Audio (sin archivos).
-   La melodía es original, al estilo de los 8 bits.
+   Música de partida: "The Streets of Cairo" (dominio público).
    ========================================================= */
 const Sonido = (() => {
   let ac = null, maestro = null, activo = true;
@@ -67,20 +67,19 @@ const Sonido = (() => {
 })();
 
 const Musica = (() => {
-  // Melodía de la partida: arreglo propio de "The Streets of Cairo",
-  // la melodía tradicional del encantador de serpientes (siglo XIX, dominio público).
+  // Melodía de la partida: "The Streets of Cairo" (1895, dominio público), la misma
+  // melodía en la que se basa la música de Oh Mummy. Notas sacadas de la partitura
+  // tradicional, pasadas a La menor. Cada paso es una corchea; "-" alarga la nota anterior.
   // Melodía del menú: original, en La menor (16 pasos por compás).
-  const N = { _: 0, A3: 220, C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, Gs4: 415, A4: 440, B4: 494, C5: 523, D5: 587, E5: 659, F5: 698, G5: 784, A5: 880 };
-  // "-" = la nota anterior se mantiene
+  const N = { _: 0, E3: 165, G3: 196, A3: 220, B3: 247, C4: 262, D4: 294, E4: 330, F4: 349, G4: 392, Gs4: 415, A4: 440, B4: 494, C5: 523, D5: 587, E5: 659, F5: 698, G5: 784, A5: 880 };
   const cairo = [
-    "A4","B4","C5","B4","A4","-","-","_",  "A4","B4","C5","B4","A4","-","-","_",
-    "C5","C5","B4","B4","A4","A4","Gs4","-","A4","-","-","_","E4","-","-","_",
-    "A4","B4","C5","B4","A4","-","-","_",  "A4","B4","C5","B4","A4","-","-","_",
-    "E5","D5","C5","B4","C5","B4","A4","Gs4","A4","-","-","-","_","_","_","_",
-    "E5","E5","E5","E5","F5","E5","D5","C5","D5","D5","D5","D5","E5","D5","C5","B4",
-    "C5","C5","C5","C5","D5","C5","B4","A4","B4","C5","B4","Gs4","A4","-","_","_",
+    "A4","B4","C5","-","B4","B4","A4","-",  "A4","B4","C5","E5","B4","C5","A4","-",
+    "A4","B4","C5","-","B4","-","A4","-",   "A4","B4","C5","E5","B4","C5","A4","-",
+    "_","_","E5","E5","E5","F5","E5","D5",  "B4","C5","D5","D5","D5","E5","D5","C5",
+    "A4","B4","C5","C5","C5","D5","C5","B4","A4","B4","C5","-","B4","B4","A4","-",
   ];
-  const bajoCairo = ["A3","E4","A3","E4", "A3","E4","E4","A3", "A3","E4","A3","E4", "E4","E4","A3","A3", "C4","G4","D4","G4", "A3","E4","E4","A3"];
+  // Acordes por compás (la melodía empieza dos corcheas antes del compás 1)
+  const acordesCairo = [["A3","E4"],["A3","E4"],["A3","E4"],["A3","E4"],["E3","B3"],["D4","A4"],["A3","E4"],["A3","E4"]];
   const melodia = [
     "A4","_","C5","_","E5","_","D5","C5","B4","_","G4","_","A4","_","_","_",
     "A4","_","C5","_","E5","_","G5","E5","D5","_","B4","_","C5","_","_","_",
@@ -89,21 +88,32 @@ const Musica = (() => {
   ];
   const bajo = ["A3","A3","E4","A3", "C4","C4","G4","C4", "F4","F4","C5","F4", "E4","E4","B4","E4"];
   let reloj = null, paso = 0, siguiente = 0, tema = "juego";
-  const TEMPO = 0.13; // segundos por paso
+  const TEMPO = { juego: 0.19, menu: 0.13 }; // segundos por paso
 
   function programar() {
     const ac = Sonido.ctx; if (!ac) return;
+    const dt = TEMPO[tema] || 0.15;
     while (siguiente < ac.currentTime + 0.25) {
       const cuando = siguiente - ac.currentTime;
-      const mel = tema === "juego" ? cairo : melodia, baj = tema === "juego" ? bajoCairo : bajo;
-      const m = mel[paso % mel.length];
-      if (m !== "_" && m !== "-") {
-        let dur = 1; while (mel[(paso + dur) % mel.length] === "-" && dur < 8) dur++;
-        Sonido.nota(N[m], TEMPO * (dur + 0.6), "square", 0.055, cuando);
+      if (tema === "juego") {
+        const s = paso % cairo.length, m = cairo[s];
+        if (m !== "_" && m !== "-") {
+          let dur = 1; while (cairo[(s + dur) % cairo.length] === "-" && dur < 8) dur++;
+          Sonido.nota(N[m], dt * (dur - 0.15), "square", 0.06, cuando);
+        }
+        const t16 = 12 + s * 2 - 16, compas = Math.floor(t16 / 16), pulso = ((t16 % 16) + 16) % 16;
+        if (pulso % 4 === 0) {
+          const ac2 = acordesCairo[((compas % 8) + 8) % 8], n = ac2[(pulso / 4) % 2];
+          Sonido.nota(N[n] / 2, dt * 1.6, "triangle", 0.14, cuando);
+        }
+        if (pulso % 4 === 2) Sonido.nota(4000, 0.02, "square", 0.012, cuando);
+      } else {
+        const m = melodia[paso % melodia.length];
+        if (m !== "_") Sonido.nota(N[m], dt * 1.6, "square", 0.055, cuando);
+        if (paso % 4 === 0) Sonido.nota(N[bajo[Math.floor(paso / 4) % bajo.length]] / 2, dt * 3, "triangle", 0.13, cuando);
+        if (paso % 4 === 2) Sonido.nota(4000, 0.02, "square", 0.012, cuando);
       }
-      if (paso % 4 === 0) Sonido.nota(N[baj[Math.floor(paso / 4) % baj.length]] / 2, TEMPO * 3, "triangle", 0.13, cuando);
-      if (paso % 4 === 2) Sonido.nota(4000, 0.02, "square", 0.012, cuando);
-      paso++; siguiente += TEMPO;
+      paso++; siguiente += dt;
     }
   }
   return {
