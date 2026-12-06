@@ -38,6 +38,10 @@
   .vida{width:14px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 32'%3E%3Cellipse cx='14' cy='19' rx='11' ry='12' fill='%232B1D55' stroke='%231B1038' stroke-width='2.5'/%3E%3Cellipse cx='14' cy='22' rx='7' ry='8' fill='%23fff'/%3E%3Cpath d='M4 10Q14-4 24 10Z' fill='%23FF8A1F' stroke='%231B1038' stroke-width='2.5'/%3E%3C/svg%3E") center/contain no-repeat}
   .btn-redondo{width:40px;height:40px;border-radius:12px;border:3px solid var(--tinta);background:var(--fondo2);display:grid;place-items:center;font-size:18px;line-height:1;box-shadow:0 3px 0 var(--tinta)}
   .btn-redondo:active{transform:translateY(2px);box-shadow:0 1px 0 var(--tinta)}
+  .btn-web{width:auto;padding:0 5px;display:flex;align-items:center;gap:1px;color:#fff;text-decoration:none;font-size:16px}
+  .btn-web img{width:22px;height:22px;display:block;flex-shrink:0}
+  .hud-izq > *,.hud-der > *{flex-shrink:0}
+  body{transition:background .6s}
   .objetos{display:flex;gap:6px;justify-content:center;padding:2px 0 6px}
   .obj{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;border:2px solid #2E5A84;color:#6F95B8;font-size:13px;transition:.2s}
   .obj.on{border-color:var(--tinta);background:var(--amarillo);color:var(--tinta);transform:scale(1.06)}
@@ -102,7 +106,7 @@
       <div class="marcador"><b id="hud-puntos">0</b><small>Récord <span id="hud-record">0</span></small></div>
     </div>
     <div class="centro"><div class="nivel" id="hud-nivel">Glaciar 1 · Nivel 1</div><div class="vidas" id="hud-vidas" aria-label="Vidas"></div></div>
-    <div class="hud-der"><button class="btn-redondo" id="btn-sonido" aria-label="Sonido" aria-pressed="true">🔊</button></div>
+    <div class="hud-der"><button class="btn-redondo" id="btn-sonido" aria-label="Sonido" aria-pressed="true">🔊</button><a class="btn-redondo btn-web" href="/" aria-label="Volver a la web de SANGAER">←<img src="logo.png" alt=""></a></div>
   </header>
 
   <main class="tablero">
