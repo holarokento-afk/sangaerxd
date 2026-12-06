@@ -293,3 +293,21 @@ fetch("videos.json", { cache: "no-cache" })
     $("#contador").textContent = "No se han podido cargar los vídeos. Recarga la página en un momento.";
   });
 }
+
+
+// ---------- Ranking del juego ----------
+(async function pintarRanking() {
+  const lista = document.getElementById("ranking-lista"), rec = document.getElementById("record-top");
+  if (!lista || typeof Ranking === "undefined") return;
+  const limpio = (t) => String(t).replace(/[<>&"]/g, "");
+  try {
+    const top = await Ranking.top(10);
+    if (!top.length) { lista.innerHTML = '<li class="ranking-vacio">Todavía no hay puntuaciones. ¡Sé el primero!</li>'; return; }
+    rec.hidden = false;
+    rec.innerHTML = `<small>Récord actual</small><b>${top[0].puntos.toLocaleString("es-ES")}</b> · ${limpio(top[0].nombre)}`;
+    const med = ["🥇", "🥈", "🥉"];
+    lista.innerHTML = top.map((r, k) => `<li><span class="pos">${med[k] || k + 1}</span><span class="nom">${limpio(r.nombre)}<small>Nivel ${r.nivel}</small></span><span class="pts">${r.puntos.toLocaleString("es-ES")}</span></li>`).join("");
+  } catch {
+    lista.innerHTML = '<li class="ranking-vacio">No se ha podido cargar el ranking ahora mismo.</li>';
+  }
+})();
