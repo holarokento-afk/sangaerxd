@@ -693,6 +693,7 @@ function cambiarEstado(n) {
     $("#fin-puntos").textContent = puntos.toLocaleString("es-ES");
     $("#fin-nivel").textContent = `Llegaste al nivel ${nivel} (${mundo().nombre})`;
     $("#fin-record").hidden = !(puntos > 0 && puntos >= record);
+    prepararRanking();
     Musica.parar(); Sonido.finPartida();
   }
   if (n === "jugando" || n === "intro") Musica.sonar();
@@ -720,6 +721,7 @@ const jugable = () => estado === "jugando" || estado === "intro";
 const pulsar = (d) => { const i = teclas.indexOf(d); if (i >= 0) teclas.splice(i, 1); teclas.push(d); };
 const soltar = (d) => { const i = teclas.indexOf(d); if (i >= 0) teclas.splice(i, 1); };
 addEventListener("keydown", (e) => {
+  if (e.target && e.target.closest && e.target.closest("input, textarea")) return; // escribiendo el nombre
   if (TECLAS[e.key]) { e.preventDefault(); if (jugable()) pulsar(TECLAS[e.key]); return; }
   if (e.key === "Escape" || e.key === "p" || e.key === "P") alternarPausa();
   if ((e.key === "Enter" || e.key === " ") && (estado === "titulo" || estado === "fin")) { e.preventDefault(); nuevaPartida(); }
@@ -757,6 +759,37 @@ function alternarPausa() {
 }
 $("#btn-jugar").addEventListener("click", nuevaPartida);
 $("#btn-otra").addEventListener("click", nuevaPartida);
+
+// ---------- Ranking online ----------
+const MEDALLAS = ["🥇", "🥈", "🥉"];
+async function pintarTopFin(marcar) {
+  try {
+    const lista = await Ranking.top(5);
+    $("#top-fin").innerHTML = lista.map((r, k) =>
+      `<li class="${marcar && r.nombre === marcar.nombre && r.puntos === marcar.puntos ? "yo" : ""}"><span>${MEDALLAS[k] || (k + 1) + "."} ${r.nombre.replace(/[<>&]/g, "")}</span><b>${r.puntos.toLocaleString("es-ES")}</b></li>`).join("");
+  } catch { $("#top-fin").innerHTML = ""; }
+}
+function prepararRanking() {
+  const f = $("#form-ranking");
+  f.hidden = !(puntos > 0); f.dataset.puntos = puntos; f.dataset.nivel = nivel;
+  $("#btn-guardar").disabled = false; $("#nombre-ranking").disabled = false; $("#aviso-ranking").textContent = "";
+  try { $("#nombre-ranking").value = localStorage.getItem("fugaHelada.nombre") || ""; } catch {}
+  pintarTopFin();
+}
+$("#form-ranking").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget, nombre = Ranking.limpiar($("#nombre-ranking").value), pts = +f.dataset.puntos, niv = +f.dataset.nivel;
+  const fallo = Ranking.nombreValido(nombre);
+  if (fallo) { $("#aviso-ranking").textContent = fallo; return; }
+  $("#btn-guardar").disabled = true; $("#aviso-ranking").textContent = "Guardando…";
+  try {
+    const p = await Ranking.guardar(nombre, pts, niv);
+    try { localStorage.setItem("fugaHelada.nombre", nombre); } catch {}
+    $("#nombre-ranking").disabled = true;
+    $("#aviso-ranking").textContent = p ? `¡Guardado! Estás en el puesto ${p} del ranking` : "¡Guardado en el ranking!";
+    Sonido.ting(); pintarTopFin({ nombre, puntos: pts });
+  } catch (err) { $("#aviso-ranking").textContent = err.message; $("#btn-guardar").disabled = false; }
+});
 $("#btn-pausa").addEventListener("click", alternarPausa);
 $("#btn-seguir").addEventListener("click", alternarPausa);
 $("#btn-salir").addEventListener("click", () => { cambiarEstado("titulo"); pintarTitulo(); });
