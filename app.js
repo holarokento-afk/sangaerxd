@@ -6,7 +6,7 @@
 // ---------- AJUSTES (puedes cambiarlos sin miedo) ----------
 const CONFIG = {
   canal: "https://www.youtube.com/@SANGAERXD?sub_confirmation=1",
-  mensajeSorpresa: "Esta web es tu regalo.\nSigue subiendo chorradas, que lo haces de lujo.\n¡A por los 1.000 pingüinitos! 🐧🔥",
+  mensajeSorpresa: "Esta web es tu regalo.\nSigue subiendo vídeos, que lo haces de lujo.\n¡A por los 1.000 pingüinitos! 🐧🔥",
   porPagina: 24,
   diasNuevo: 7,
 };
