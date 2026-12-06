@@ -5,7 +5,8 @@
    ========================================================= */
 const Sonido = (() => {
   let ac = null, maestro = null, activo = true;
-  try { activo = localStorage.getItem("fugaHelada.sonido") !== "0"; } catch {}
+  // Sonido activado por defecto (la clave nueva ignora preferencias guardadas de versiones antiguas)
+  try { activo = localStorage.getItem("fugaHelada.sonido2") !== "0"; localStorage.removeItem("fugaHelada.sonido"); } catch {}
 
   function iniciar() {
     if (ac) { if (ac.state === "suspended") ac.resume(); return; }
@@ -35,7 +36,7 @@ const Sonido = (() => {
     get ctx() { return ac; }, get salida() { return maestro; },
     alternar() {
       iniciar(); activo = !activo;
-      try { localStorage.setItem("fugaHelada.sonido", activo ? "1" : "0"); } catch {}
+      try { localStorage.setItem("fugaHelada.sonido2", activo ? "1" : "0"); } catch {}
       if (maestro) maestro.gain.value = activo ? 0.5 : 0;
       return activo;
     },
