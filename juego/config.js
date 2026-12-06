@@ -20,7 +20,7 @@ const AJUSTES = {
   // --- Qué hay dentro de los bloques (el resto salen vacíos) ---
   contenido: {
     llave: 1,          // hace falta para abrir la salida
-    huevo: 1,          // el huevo dorado: también hace falta
+    huevo: 1,          // el logo de SANGAER: también hace falta
     bolaNieve: 1,      // te deja eliminar a un enemigo al chocar
     enemigo: 1,        // un enemigo dormido que se despierta
     pez: 10,           // peces dorados = puntos
@@ -36,7 +36,7 @@ const AJUSTES = {
   velocidadEnemigoMax: 4.3,
 
   // --- Enemigos al empezar cada nivel ---
-  enemigosAlEmpezar: (nivel) => Math.min(1 + Math.floor((nivel - 1) / 3), 4),
+  enemigosAlEmpezar: (nivel) => Math.min(nivel, 6),   // uno más en cada nivel (máximo 6)
 
   // --- Tipos de enemigo (aparecen según el glaciar) ---
   //   persigue: probabilidad de ir a por ti en cada cruce (0 a 1)
