@@ -65,10 +65,18 @@ function prepararNivel() {
   while (bolsa.length < BLOQUES.length) bolsa.push("vacio");
   bolsa.length = BLOQUES.length;
   barajar(bolsa);
-  bloques = BLOQUES.map((b, n) => ({ ...b, dentro: bolsa[n], abierto: false, anim: 0, rompe: 0 }));
+  bloques = BLOQUES.map((b, n) => ({ ...b, dentro: bolsa[n], abierto: false, anim: 0, rompe: 0, meme: bolsa[n] === "meme" ? memeAlAzar() : null }));
   tieneLlave = tieneHuevo = tieneBola = puertaAbierta = false;
   particulas = []; textos = []; voladores = []; caminoPuerta = []; aviso = 0;
   colocarPersonajes(true);
+}
+
+function memeAlAzar() {
+  // Elige un meme del banco según la probabilidad de su rareza
+  const peso = (m) => A.probMeme[m.rareza] || 1;
+  let r = Math.random() * A.memes.reduce((s, m) => s + peso(m), 0);
+  for (const m of A.memes) { r -= peso(m); if (r <= 0) return m; }
+  return A.memes[0];
 }
 
 function colocarPersonajes(nuevoNivel) {
@@ -189,9 +197,22 @@ function abrirBloque(b) {
   setTimeout(() => esquirlas(b), 220);
   const despues = (f) => setTimeout(f, 230);
   switch (b.dentro) {
-    case "pez": sumar(A.puntos.pez * glaciar(), cx, cy); despues(Sonido.pez); break;
+    case "meme": {
+      const m = b.meme, pts = (A.puntosMeme[m.rareza] || 100) * glaciar();
+      sumar(pts, cx, cy, `¡${m.texto}!`);
+      if (m.rareza === "legendario") {
+        despues(Sonido.llave); destello = Math.max(destello, 0.4); sacudida = Math.max(sacudida, 0.3);
+        chispas(cx, cy, C.amarillo, 40); confeti(cx, cy, 40); mostrarAviso("¡MEME LEGENDARIO!", `${m.texto} · +${pts.toLocaleString("es-ES")} puntos`, 1.8);
+      } else if (m.rareza === "epico") { despues(Sonido.objeto); chispas(cx, cy, "#B15CFF", 24); }
+      else despues(Sonido.pez);
+      break;
+    }
     case "llave": tieneLlave = true; sumar(A.puntos.llave, cx, cy, "¡LLAVE!"); despues(Sonido.llave); volar("llave", cx, cy); break;
-    case "huevo": tieneHuevo = true; sumar(A.puntos.huevo, cx, cy, "¡LOGO SANGAER!"); despues(Sonido.objeto); volar("huevo", cx, cy); break;
+    case "huevo":
+      tieneHuevo = true; sumar(A.puntos.huevo, cx, cy, "¡LOGO SANGAER!"); despues(Sonido.llave); volar("huevo", cx, cy);
+      destello = Math.max(destello, 0.45); sacudida = Math.max(sacudida, 0.3); chispas(cx, cy, C.amarillo, 50); confeti(cx, cy, 50);
+      if (!tieneLlave) mostrarAviso("¡LOGO SANGAER!", "Ahora busca la llave", 1.8);
+      break;
     case "bolaNieve": tieneBola = true; texto(cx, cy, "¡BOLA DE NIEVE!", C.hieloClaro); despues(Sonido.objeto); volar("bolaNieve", cx, cy); break;
     case "enemigo": {
       const sitio = b.borde.slice().sort((p, q) => dist2(q, jugador) - dist2(p, jugador))[0];
@@ -206,6 +227,15 @@ function abrirBloque(b) {
     chispas(PUERTA_X, 0.5, C.amarillo, 30); setTimeout(() => { destello = 0.7; sacudida = Math.max(sacudida, 0.25); chispas(PUERTA_X, 1, C.amarillo, 40); }, 450);
     mostrarAviso("¡Puerta abierta!", "Vuelve al iglú para pasar de nivel", 2.6);
     if (jugador.x === PUERTA_X && jugador.y === 1 && jugador.prog === 0) setTimeout(() => estado === "jugando" && ganarNivel(), 600);
+  }
+}
+
+function confeti(x, y, n) {
+  const cols = [C.naranja, C.amarillo, C.rosa, "#8FE6FF", "#FFFFFF"];
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 5;
+    particulas.push({ forma: "confeti", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4, vida: 1.2 + Math.random() * 0.6,
+      color: cols[k % cols.length], t: 0.16 + Math.random() * 0.1, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, g: 0.7 });
   }
 }
 
@@ -326,7 +356,6 @@ function actualizar(dt) {
   if (estado !== "jugando") return;
 
   invulnerable = Math.max(0, invulnerable - dt);
-  if (puertaAbierta) caminoPuerta = camino(jugador.x, jugador.y, PUERTA_X, 1);
   // Jugador: si sueltas, se para al llegar al centro de la casilla
   if (teclas.length || jugador.prog > 0) {
     if (jugador.prog > 0 && jugador.dir && teclas.length && teclas[teclas.length - 1] === OPUESTA[jugador.dir]) {
@@ -376,7 +405,6 @@ function dibujar() {
   dibujarMuro();
   dibujarSuelo();
   dibujarAlfombra();
-  if (puertaAbierta && estado === "jugando") dibujarCamino();
   bloques.forEach(dibujarBloque);
   if (puertaAbierta && estado === "jugando") dibujarIndicadorPuerta();
   enemigos.forEach(dibujarEnemigo);
@@ -592,7 +620,7 @@ function dibujarBloque(b) {
   const esc = 0.5 + 0.5 * easeOutBack(b.anim);
   const cx = X + Wb / 2, cy = Y + Hb / 2;
   ctx.save(); ctx.translate(cx, cy); ctx.scale(esc, esc);
-  Iconos[b.dentro] && Iconos[b.dentro](ctx, T * 1.15, tiempo);
+  Iconos[b.dentro] && Iconos[b.dentro](ctx, T * 2.1, tiempo, b);
   ctx.restore();
 }
 function dibujarMecha(b, L, Tp, Ab, Al) {
