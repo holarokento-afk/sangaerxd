@@ -40,11 +40,17 @@ let estado = "titulo";      // titulo | jugando | pausa | muerto | nivelOK | fin
 let nivel = 1, puntos = 0, vidas = A.vidas, record = leerRecord();
 let huellas, bloques, jugador, enemigos, tieneLlave, tieneHuevo, tieneBola, puertaAbierta;
 let tiempo = 0, temporizador = 0, invulnerable = 0, particulas = [], textos = [], sacudida = 0;
-let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [];
+let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0;
 const teclas = []; // direcciones pulsadas, la última manda
 
 const glaciar = () => Math.ceil(nivel / A.nivelesPorGlaciar);
 const nivelEnGlaciar = () => ((nivel - 1) % A.nivelesPorGlaciar) + 1;
+const mundo = () => A.mundos[(nivel - 1) % A.mundos.length];
+function aplicarMundo() {
+  // Cambia los colores del tablero y del fondo de la página al mundo de este nivel
+  Object.assign(C, mundo());
+  document.body.style.background = `radial-gradient(circle at 50% 0, ${C.muro[1]}, ${C.fondo} 60%)`;
+}
 const velEnemigo = () => Math.min(A.velocidadEnemigoBase + (nivel - 1) * A.subidaPorNivel, A.velocidadEnemigoMax);
 
 function leerRecord() { try { return +localStorage.getItem("fugaHelada.record") || 0; } catch { return 0; } }
@@ -197,7 +203,7 @@ function abrirBloque(b) {
   }
   if (tieneLlave && tieneHuevo && !puertaAbierta) {
     puertaAbierta = true; setTimeout(Sonido.puerta, 500);
-    chispas(PUERTA_X, 0.5, C.amarillo, 30);
+    chispas(PUERTA_X, 0.5, C.amarillo, 30); setTimeout(() => { destello = 0.7; sacudida = Math.max(sacudida, 0.25); chispas(PUERTA_X, 1, C.amarillo, 40); }, 450);
     mostrarAviso("¡Puerta abierta!", "Vuelve al iglú para pasar de nivel", 2.6);
     if (jugador.x === PUERTA_X && jugador.y === 1 && jugador.prog === 0) setTimeout(() => estado === "jugando" && ganarNivel(), 600);
   }
@@ -287,7 +293,7 @@ function bucle(ahora) {
 
 function actualizar(dt) {
   tiempo += dt;
-  sacudida = Math.max(0, sacudida - dt);
+  sacudida = Math.max(0, sacudida - dt); destello = Math.max(0, destello - dt * 1.4);
   particulas = particulas.filter((p) => (p.vida -= dt) > 0);
   particulas.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * (p.g ?? 1) * dt; if (p.vr) p.rot += p.vr * dt; });
   voladores = voladores.filter((v) => {
@@ -400,14 +406,16 @@ function dibujar() {
   });
   ctx.globalAlpha = 1;
   ctx.restore();
+  if (destello > 0) { ctx.fillStyle = `rgba(255,236,160,${destello})`; ctx.fillRect(0, 0, lienzo.width, lienzo.height); }
 }
 
 function dibujarMuro() {
   // Acantilado de hielo superior
   const y0 = 0, alto = OY + T;
   const g = ctx.createLinearGradient(0, y0, 0, alto);
-  g.addColorStop(0, "#1D4A75"); g.addColorStop(1, "#2D6B9E");
+  g.addColorStop(0, C.muro[0]); g.addColorStop(1, C.muro[1]);
   ctx.fillStyle = g; ctx.fillRect(0, y0, T * W, alto);
+  dibujarCielo(alto);
   ctx.fillStyle = "rgba(255,255,255,.18)";
   for (let x = 0; x < W; x += 2) ctx.fillRect(OX + x * T + T * 0.2, OY + T * 0.15, T * 0.9, T * 0.12);
   // Puerta (iglú)
@@ -432,6 +440,39 @@ function dibujarMuro() {
   ctx.beginPath(); ctx.moveTo(sx - tw / 2 - T * 0.05, sy); ctx.lineTo(sx - tw / 2 - T * 0.3, sy - fs * 0.35); ctx.lineTo(sx - tw / 2 - T * 0.3, sy + fs * 0.35); ctx.closePath();
   ctx.fillStyle = puertaAbierta ? C.amarillo : "#E2F7FF"; ctx.fill(); ctx.stroke();
   ctx.textBaseline = "alphabetic";
+}
+
+function dibujarCielo(alto) {
+  // Decoración del cielo según el mundo
+  const ancho = T * W;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, ancho, alto); ctx.clip();
+  if (C.cielo === "aurora") {
+    for (const [col, fase, alt] of [["rgba(90,255,180,.35)", 0, 0.35], ["rgba(190,110,255,.3)", 2, 0.6]]) {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, alto);
+      for (let x = 0; x <= ancho; x += T / 2) ctx.lineTo(x, alto * alt + Math.sin(x / (T * 1.7) + tiempo * 0.8 + fase) * alto * 0.2);
+      ctx.lineTo(ancho, alto); ctx.closePath(); ctx.fill();
+    }
+  } else if (C.cielo === "sol") {
+    const sx = ancho * 0.12, sy = alto * 1.05, r = alto * 0.75;
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 1.8);
+    g.addColorStop(0, "rgba(255,214,120,.9)"); g.addColorStop(0.45, "rgba(255,150,90,.5)"); g.addColorStop(1, "rgba(255,120,90,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, ancho, alto);
+    ctx.fillStyle = "#FFD98A"; ctx.beginPath(); ctx.arc(sx, sy, r * 0.55, Math.PI, 0); ctx.fill();
+  } else if (C.cielo === "estrellas") {
+    for (let k = 0; k < 26; k++) {
+      const x = ((k * 97.3) % 100) / 100 * ancho, y = ((k * 53.7) % 100) / 100 * alto * 0.85;
+      ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(tiempo * 1.5 + k)); ctx.fillStyle = "#FFFFFF";
+      const s = T * (k % 3 === 0 ? 0.09 : 0.05); ctx.fillRect(x - s / 2, y - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+  } else if (C.cielo === "cristales") {
+    for (let k = 0; k < 9; k++) {
+      const x = (k + 0.5) / 9 * ancho, h = alto * (0.35 + ((k * 37) % 5) / 10);
+      ctx.fillStyle = k % 2 ? "rgba(130,240,235,.45)" : "rgba(210,255,252,.35)";
+      ctx.beginPath(); ctx.moveTo(x - T * 0.35, 0); ctx.lineTo(x + T * 0.35, 0); ctx.lineTo(x, h); ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 function dibujarIndicadorPuerta() {
@@ -491,21 +532,47 @@ function dibujarSuelo() {
 }
 
 function dibujarBloque(b) {
-  const X = OX + b.x0 * T, Y = OY + b.y0 * T, Wb = BW * T, Hb = BH * T, r = T * 0.28, m = T * 0.08;
-  ctx.lineWidth = Math.max(2, T * 0.1); ctx.strokeStyle = C.tinta;
+  const X = OX + b.x0 * T, Y = OY + b.y0 * T, Wb = BW * T, Hb = BH * T, r = T * 0.22, m = T * 0.08;
+  ctx.lineWidth = Math.max(2, T * 0.11); ctx.strokeStyle = C.tinta; ctx.lineJoin = "round";
   if (!b.abierto || b.rompe > 0) {
-    redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.fillStyle = C.hieloOscuro; ctx.fill();
-    redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2 - T * 0.22, r); ctx.fillStyle = C.hielo; ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.75)";
-    redondo(X + T * 0.35, Y + T * 0.3, Wb * 0.38, T * 0.16, T * 0.08); ctx.fill();
-    redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.stroke();
-    // progreso del perímetro: brillo en las esquinas cuando falta poco
-    const hechas = b.borde.filter(([x, y]) => huellas[y][x]).length / b.borde.length;
-    if (hechas > 0.4 && !b.abierto) {
-      ctx.save(); ctx.globalAlpha = Math.min(1, (hechas - 0.4) * 1.8); ctx.strokeStyle = C.amarillo;
-      ctx.lineWidth = T * (0.06 + hechas * 0.1); ctx.shadowColor = C.amarillo; ctx.shadowBlur = T * hechas * (0.6 + 0.3 * Math.sin(tiempo * 10));
-      redondo(X + m * 2.5, Y + m * 2.5, Wb - m * 5, Hb - m * 5, r * 0.7); ctx.stroke(); ctx.restore();
+    const L = X + m, Tp = Y + m, Ab = Wb - m * 2, Al = Hb - m * 2, grosor = T * 0.24;
+    // Base (el canto del bloque, más oscuro)
+    redondo(L, Tp, Ab, Al, r); ctx.fillStyle = C.hieloOscuro; ctx.fill();
+    // Cara de arriba con degradado
+    const g = ctx.createLinearGradient(L, Tp, L + Ab * 0.6, Tp + Al);
+    g.addColorStop(0, C.hieloClaro); g.addColorStop(0.55, C.hielo); g.addColorStop(1, C.hieloOscuro);
+    redondo(L, Tp, Ab, Al - grosor, r); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); redondo(L, Tp, Ab, Al - grosor, r); ctx.clip();
+    // Bisel: luz arriba e izquierda
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = T * 0.08;
+    ctx.beginPath(); ctx.moveTo(L + T * 0.12, Tp + Al - grosor - T * 0.2); ctx.lineTo(L + T * 0.12, Tp + T * 0.12); ctx.lineTo(L + Ab - T * 0.2, Tp + T * 0.12); ctx.stroke();
+    // Grietas suaves (siempre las mismas para cada bloque)
+    const sem = b.i * 7 + b.j * 13;
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = Math.max(1, T * 0.04);
+    const gx = L + Ab * (0.55 + (sem % 4) * 0.08), gy = Tp + Al * 0.15;
+    ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx - T * 0.2, gy + T * 0.3); ctx.lineTo(gx - T * 0.05, gy + T * 0.55); ctx.moveTo(gx - T * 0.2, gy + T * 0.3); ctx.lineTo(gx - T * 0.45, gy + T * 0.38); ctx.stroke();
+    // Destello diagonal que cruza el bloque de vez en cuando
+    const fase = ((tiempo * 0.3 + sem * 0.137) % 2.2) - 0.3;
+    if (fase > -0.2 && fase < 1.2) {
+      const sx = L + fase * (Ab + Al);
+      ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath();
+      ctx.moveTo(sx, Tp); ctx.lineTo(sx + T * 0.35, Tp); ctx.lineTo(sx + T * 0.35 - Al, Tp + Al); ctx.lineTo(sx - Al, Tp + Al); ctx.closePath(); ctx.fill();
     }
+    ctx.restore();
+    // Brillito que parpadea
+    const tw = Math.max(0, Math.sin(tiempo * 2.2 + sem));
+    if (tw > 0.6) {
+      const bx = L + Ab * (0.2 + (sem % 5) * 0.12), by = Tp + (Al - grosor) * 0.55, s = T * 0.16 * (tw - 0.6) * 2.5;
+      ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.moveTo(bx, by - s); ctx.lineTo(bx + s * 0.25, by - s * 0.25); ctx.lineTo(bx + s, by);
+      ctx.lineTo(bx + s * 0.25, by + s * 0.25); ctx.lineTo(bx, by + s); ctx.lineTo(bx - s * 0.25, by + s * 0.25); ctx.lineTo(bx - s, by); ctx.lineTo(bx - s * 0.25, by - s * 0.25); ctx.closePath(); ctx.fill();
+    }
+    // Línea que separa la cara del canto
+    ctx.strokeStyle = "rgba(27,16,56,.35)"; ctx.lineWidth = Math.max(1, T * 0.05);
+    ctx.beginPath(); ctx.moveTo(L + r * 0.6, Tp + Al - grosor); ctx.lineTo(L + Ab - r * 0.6, Tp + Al - grosor); ctx.stroke();
+    // Marco
+    ctx.strokeStyle = C.tinta; ctx.lineWidth = Math.max(2, T * 0.11);
+    redondo(L, Tp, Ab, Al, r); ctx.stroke();
+    if (!b.abierto) dibujarMecha(b, L, Tp, Ab, Al);
     if (b.abierto) {
       // Grieta y destello mientras se rompe
       const k = 1 - b.rompe / 0.22;
@@ -521,11 +588,36 @@ function dibujarBloque(b) {
     return;
   }
   // Bloque abierto
-  redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.fillStyle = "#123459"; ctx.fill(); ctx.stroke();
+  redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.fillStyle = C.abierto; ctx.fill(); ctx.stroke();
   const esc = 0.5 + 0.5 * easeOutBack(b.anim);
   const cx = X + Wb / 2, cy = Y + Hb / 2;
   ctx.save(); ctx.translate(cx, cy); ctx.scale(esc, esc);
   Iconos[b.dentro] && Iconos[b.dentro](ctx, T * 1.15, tiempo);
+  ctx.restore();
+}
+function dibujarMecha(b, L, Tp, Ab, Al) {
+  // El marco se va encendiendo por los lados que ya has rodeado, como una mecha
+  const tx = Ab / BW, ty = Al / BH, c = T * 0.32, segs = [];
+  for (const [x, y] of b.borde) {
+    if (!huellas[y][x]) continue;
+    const dx = x - b.x0, dy = y - b.y0, R = L + Ab, B = Tp + Al;
+    const izq = dx < 0, der = dx >= BW, arr = dy < 0, aba = dy >= BH;
+    if (arr && !izq && !der) segs.push([L + dx * tx, Tp, L + (dx + 1) * tx, Tp]);
+    else if (aba && !izq && !der) segs.push([L + dx * tx, B, L + (dx + 1) * tx, B]);
+    else if (izq && !arr && !aba) segs.push([L, Tp + dy * ty, L, Tp + (dy + 1) * ty]);
+    else if (der && !arr && !aba) segs.push([R, Tp + dy * ty, R, Tp + (dy + 1) * ty]);
+    else { // esquina
+      const ex = izq ? L : R, ey = arr ? Tp : B;
+      segs.push([ex, ey, ex + (izq ? c : -c), ey], [ex, ey, ex, ey + (arr ? c : -c)]);
+    }
+  }
+  if (!segs.length) return;
+  const hechas = b.borde.filter(([x, y]) => huellas[y][x]).length / b.borde.length;
+  ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = C.amarillo;
+  ctx.lineWidth = Math.max(2.5, T * 0.13); ctx.shadowColor = C.amarillo; ctx.shadowBlur = T * (0.3 + hechas * 0.6) * (0.8 + 0.2 * Math.sin(tiempo * 10));
+  ctx.beginPath(); for (const [a, b2, c2, d] of segs) { ctx.moveTo(a, b2); ctx.lineTo(c2, d); } ctx.stroke();
+  ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = Math.max(1, T * 0.04);
+  ctx.beginPath(); for (const [a, b2, c2, d] of segs) { ctx.moveTo(a, b2); ctx.lineTo(c2, d); } ctx.stroke();
   ctx.restore();
 }
 const easeOutBack = (t) => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -553,7 +645,7 @@ const $ = (s) => document.querySelector(s);
 function actualizarHUD() {
   $("#hud-puntos").textContent = puntos.toLocaleString("es-ES");
   $("#hud-record").textContent = record.toLocaleString("es-ES");
-  $("#hud-nivel").textContent = `Glaciar ${glaciar()} · Nivel ${nivelEnGlaciar()}`;
+  $("#hud-nivel").textContent = `Nivel ${nivel}`;
   $("#hud-vidas").innerHTML = Array.from({ length: Math.max(vidas, 0) }, () => '<i class="vida"></i>').join("");
 }
 function actualizarObjetos() {
@@ -571,7 +663,7 @@ function cambiarEstado(n) {
   if (n !== "nivelOK" && n !== "intro") $("#banner").hidden = true;
   if (n === "fin") {
     $("#fin-puntos").textContent = puntos.toLocaleString("es-ES");
-    $("#fin-nivel").textContent = `Llegaste al glaciar ${glaciar()}, nivel ${nivelEnGlaciar()}`;
+    $("#fin-nivel").textContent = `Llegaste al nivel ${nivel} (${mundo().nombre})`;
     $("#fin-record").hidden = !(puntos > 0 && puntos >= record);
     Musica.parar(); Sonido.finPartida();
   }
@@ -582,12 +674,12 @@ function cambiarEstado(n) {
 function mostrarBanner(t, s) { $("#banner-t").textContent = t; $("#banner-s").textContent = s; $("#banner").hidden = false; }
 
 function empezarNivel() {
-  prepararNivel(); actualizarHUD(); actualizarObjetos();
+  aplicarMundo(); prepararNivel(); actualizarHUD(); actualizarObjetos();
   const nuevo = nivelEnGlaciar() === 1 && glaciar() > 1
     ? Object.values(A.enemigos).find((en) => en.desdeGlaciar === glaciar()) : null;
   cambiarEstado("intro"); temporizador = 1.8;
   const sub = nuevo ? `¡Nuevo enemigo: ${nuevo.nombre}!` : nivel > 1 ? "¡Ahora más rápido!" : "Encuentra la llave y el logo SANGAER";
-  mostrarBanner(`Glaciar ${glaciar()} · Nivel ${nivelEnGlaciar()}`, sub);
+  mostrarBanner(`Nivel ${nivel} · ${mundo().nombre}`, sub);
 }
 function nuevaPartida() {
   nivel = 1; puntos = 0; vidas = A.vidas; Sonido.iniciar(); empezarNivel();
