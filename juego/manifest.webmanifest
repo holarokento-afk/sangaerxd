@@ -1,0 +1,19 @@
+{
+  "name": "SANGAER: Fuga Helada",
+  "short_name": "Fuga Helada",
+  "description": "Rodea los bloques de hielo, encuentra la llave y el huevo dorado y escapa de los enemigos.",
+  "id": "/juego/",
+  "start_url": "/juego/",
+  "scope": "/juego/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#0D2340",
+  "theme_color": "#0D2340",
+  "lang": "es",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

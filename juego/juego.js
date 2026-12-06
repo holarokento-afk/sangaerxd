@@ -1,0 +1,523 @@
+/* =========================================================
+   SANGAER: FUGA HELADA · motor del juego
+   Inspirado en la mecánica de los clásicos de 8 bits:
+   rodea los bloques de hielo con tus huellas para abrirlos,
+   encuentra la llave y el huevo dorado y escapa por la puerta.
+   Todo se dibuja con código (no hay imágenes).
+   ========================================================= */
+(() => {
+"use strict";
+const A = AJUSTES, C = A.colores;
+
+// ---------- Mapa ----------
+// Fila 0 = muro superior con la puerta. Debajo, pasillos y bloques.
+const BW = A.anchoBloque, BH = A.altoBloque, NX = A.bloquesAncho, NY = A.bloquesAlto;
+const W = NX * (BW + 1) + 1;
+const H = 1 + NY * (BH + 1) + 1;
+const PUERTA_X = (NX % 2 === 0) ? (NX / 2) * (BW + 1) : Math.floor(NX / 2) * (BW + 1);
+const INICIO = { x: PUERTA_X, y: 1 };
+const DIRS = { arriba: [0, -1], abajo: [0, 1], izquierda: [-1, 0], derecha: [1, 0] };
+const OPUESTA = { arriba: "abajo", abajo: "arriba", izquierda: "derecha", derecha: "izquierda" };
+
+const esPasillo = (x, y) => y >= 1 && y < H && x >= 0 && x < W &&
+  (x % (BW + 1) === 0 || (y - 1) % (BH + 1) === 0);
+
+// Bloques con su perímetro
+const BLOQUES = [];
+for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+  const x0 = i * (BW + 1) + 1, y0 = 1 + j * (BH + 1) + 1;
+  const borde = [];
+  for (let x = x0 - 1; x <= x0 + BW; x++) { borde.push([x, y0 - 1]); borde.push([x, y0 + BH]); }
+  for (let y = y0; y < y0 + BH; y++) { borde.push([x0 - 1, y]); borde.push([x0 + BW, y]); }
+  BLOQUES.push({ i, j, x0, y0, borde });
+}
+// Para cada casilla de pasillo, qué bloques toca (para comprobar rápido)
+const BLOQUES_DE = {};
+BLOQUES.forEach((b, n) => b.borde.forEach(([x, y]) => ((BLOQUES_DE[x + "," + y] ||= []).push(n))));
+
+// ---------- Estado ----------
+let estado = "titulo";      // titulo | jugando | pausa | muerto | nivelOK | fin
+let nivel = 1, puntos = 0, vidas = A.vidas, record = leerRecord();
+let huellas, bloques, jugador, enemigos, tieneLlave, tieneHuevo, tieneBola, puertaAbierta;
+let tiempo = 0, temporizador = 0, invulnerable = 0, particulas = [], textos = [], sacudida = 0;
+const teclas = []; // direcciones pulsadas, la última manda
+
+const glaciar = () => Math.ceil(nivel / A.nivelesPorGlaciar);
+const nivelEnGlaciar = () => ((nivel - 1) % A.nivelesPorGlaciar) + 1;
+const velEnemigo = () => Math.min(A.velocidadEnemigoBase + (nivel - 1) * A.subidaPorNivel, A.velocidadEnemigoMax);
+
+function leerRecord() { try { return +localStorage.getItem("fugaHelada.record") || 0; } catch { return 0; } }
+function guardarRecord() { try { localStorage.setItem("fugaHelada.record", record); } catch {} }
+
+function barajar(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function prepararNivel() {
+  huellas = Array.from({ length: H }, () => Array(W).fill(0));
+  const bolsa = [];
+  for (const [tipo, n] of Object.entries(A.contenido)) for (let k = 0; k < n; k++) bolsa.push(tipo);
+  while (bolsa.length < BLOQUES.length) bolsa.push("vacio");
+  bolsa.length = BLOQUES.length;
+  barajar(bolsa);
+  bloques = BLOQUES.map((b, n) => ({ ...b, dentro: bolsa[n], abierto: false, anim: 0 }));
+  tieneLlave = tieneHuevo = tieneBola = puertaAbierta = false;
+  particulas = []; textos = [];
+  colocarPersonajes(true);
+}
+
+function colocarPersonajes(nuevoNivel) {
+  jugador = { x: INICIO.x, y: INICIO.y, dir: null, prog: 0, mira: "abajo", paso: 0, vel: A.velocidadPinguino };
+  huellas[INICIO.y][INICIO.x] = 1;
+  const cuantos = nuevoNivel ? A.enemigosAlEmpezar(nivel) : enemigos.length;
+  const tipos = nuevoNivel ? Array.from({ length: cuantos }, () => tipoAlAzar()) : enemigos.map((e) => e.tipo);
+  enemigos = [];
+  const sitios = barajar(casillasLejanas(INICIO.x, INICIO.y, 9));
+  tipos.forEach((t, k) => enemigos.push(crearEnemigo(t, sitios[k % sitios.length], 0.9 + k * 0.6)));
+  invulnerable = 1.2;
+}
+
+function tipoAlAzar() {
+  const disponibles = Object.keys(A.enemigos).filter((k) => A.enemigos[k].desdeGlaciar <= glaciar());
+  return disponibles[Math.floor(Math.random() * disponibles.length)];
+}
+function casillasLejanas(px, py, minDist) {
+  const r = [];
+  for (let y = 1; y < H; y++) for (let x = 0; x < W; x++)
+    if (esPasillo(x, y) && Math.abs(x - px) + Math.abs(y - py) >= minDist) r.push([x, y]);
+  return r;
+}
+function crearEnemigo(tipo, [x, y], espera) {
+  return { tipo, x, y, dir: null, prog: 0, mira: "abajo", paso: Math.random() * 6, espera, aparece: 0, congelado: 0 };
+}
+
+// ---------- Movimiento en rejilla ----------
+const libre = (x, y, esJugador) => esPasillo(x, y) || (esJugador && puertaAbierta && x === PUERTA_X && y === 0);
+const posicion = (e) => {
+  if (!e.dir) return [e.x, e.y];
+  const [dx, dy] = DIRS[e.dir];
+  return [e.x + dx * e.prog, e.y + dy * e.prog];
+};
+
+function mover(e, dist, decidir, alEntrar) {
+  let seguridad = 8;
+  while (dist > 0 && seguridad--) {
+    if (e.prog === 0) {
+      const d = decidir(e);
+      if (!d) { e.dir = null; return; }
+      e.dir = d; e.mira = d;
+    }
+    e.prog += dist;
+    if (e.prog >= 1) {
+      dist = e.prog - 1;
+      const [dx, dy] = DIRS[e.dir];
+      e.x += dx; e.y += dy; e.prog = 0;
+      alEntrar && alEntrar(e);
+      if (estado !== "jugando") return;
+    } else dist = 0;
+  }
+}
+
+function decidirJugador(e) {
+  for (let k = teclas.length - 1; k >= 0; k--) {
+    const d = teclas[k], [dx, dy] = DIRS[d];
+    if (libre(e.x + dx, e.y + dy, true)) return d;
+  }
+  return null;
+}
+
+function decidirEnemigo(e) {
+  const cfg = A.enemigos[e.tipo];
+  const opciones = Object.keys(DIRS).filter((d) => { const [dx, dy] = DIRS[d]; return libre(e.x + dx, e.y + dy, false); });
+  let validas = opciones.filter((d) => d !== OPUESTA[e.dir]);
+  if (!validas.length) validas = opciones;
+  if (!validas.length) return null;
+  if (Math.random() < cfg.persigue) {
+    if (cfg.listo) { const d = primerPasoHacia(e.x, e.y, jugador.x, jugador.y); if (d && validas.includes(d)) return d; }
+    validas.sort((a, b) => distTras(e, a) - distTras(e, b));
+    return validas[0];
+  }
+  return validas[Math.floor(Math.random() * validas.length)];
+}
+const distTras = (e, d) => { const [dx, dy] = DIRS[d]; return Math.abs(e.x + dx - jugador.x) + Math.abs(e.y + dy - jugador.y); };
+
+function primerPasoHacia(sx, sy, tx, ty) {
+  const vistos = new Set([sx + "," + sy]), cola = [[sx, sy, null]];
+  while (cola.length) {
+    const [x, y, primero] = cola.shift();
+    if (x === tx && y === ty) return primero;
+    for (const d in DIRS) {
+      const nx = x + DIRS[d][0], ny = y + DIRS[d][1], k = nx + "," + ny;
+      if (!vistos.has(k) && esPasillo(nx, ny)) { vistos.add(k); cola.push([nx, ny, primero || d]); }
+    }
+  }
+  return null;
+}
+
+// ---------- Reglas ----------
+function alEntrarJugador(e) {
+  if (e.y === 0 && e.x === PUERTA_X) { ganarNivel(); return; }
+  if (!huellas[e.y][e.x]) { huellas[e.y][e.x] = 1; }
+  Sonido.paso();
+  for (const n of BLOQUES_DE[e.x + "," + e.y] || []) {
+    const b = bloques[n];
+    if (!b.abierto && b.borde.every(([x, y]) => huellas[y][x])) abrirBloque(b);
+  }
+}
+
+function abrirBloque(b) {
+  b.abierto = true; b.anim = 0;
+  const cx = b.x0 + BW / 2 - 0.5, cy = b.y0 + BH / 2 - 0.5;
+  chispas(cx, cy, C.hieloClaro, 16);
+  switch (b.dentro) {
+    case "pez": sumar(A.puntos.pez * glaciar(), cx, cy); Sonido.pez(); break;
+    case "llave": tieneLlave = true; sumar(A.puntos.llave, cx, cy, "¡LLAVE!"); Sonido.objeto(); break;
+    case "huevo": tieneHuevo = true; sumar(A.puntos.huevo, cx, cy, "¡HUEVO DORADO!"); Sonido.objeto(); break;
+    case "bolaNieve": tieneBola = true; texto(cx, cy, "¡BOLA DE NIEVE!", C.hieloClaro); Sonido.objeto(); break;
+    case "enemigo": {
+      const sitio = b.borde.slice().sort((p, q) => dist2(q, jugador) - dist2(p, jugador))[0];
+      enemigos.push(crearEnemigo(tipoAlAzar(), sitio, 0.6));
+      texto(cx, cy, "¡CUIDADO!", C.rosa); Sonido.alarma(); sacudida = 0.35;
+      break;
+    }
+    default: Sonido.vacio();
+  }
+  if (tieneLlave && tieneHuevo && !puertaAbierta) {
+    puertaAbierta = true; Sonido.puerta();
+    texto(PUERTA_X, 1.4, "¡PUERTA ABIERTA!", C.amarillo);
+    chispas(PUERTA_X, 0.5, C.amarillo, 24);
+  }
+}
+const dist2 = ([x, y], j) => (x - j.x) ** 2 + (y - j.y) ** 2;
+
+function sumar(n, x, y, etiqueta) {
+  puntos += n;
+  texto(x, y, etiqueta ? `${etiqueta} +${n}` : `+${n}`, C.amarillo);
+  if (puntos > record) { record = puntos; guardarRecord(); }
+  actualizarHUD();
+}
+function texto(x, y, t, color) { textos.push({ x, y, t, color, vida: 1.3 }); }
+function chispas(x, y, color, n) {
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4;
+    particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, vida: 0.5 + Math.random() * 0.5, color, t: 0.08 + Math.random() * 0.1 });
+  }
+}
+
+function choques() {
+  if (invulnerable > 0) return;
+  const [jx, jy] = posicion(jugador);
+  for (let k = enemigos.length - 1; k >= 0; k--) {
+    const e = enemigos[k];
+    if (e.espera > 0) continue;
+    const [ex, ey] = posicion(e);
+    if (Math.abs(ex - jx) < 0.62 && Math.abs(ey - jy) < 0.62) {
+      if (tieneBola) {
+        tieneBola = false; enemigos.splice(k, 1);
+        chispas(ex, ey, C.hieloClaro, 26); sumar(A.puntos.enemigo, ex, ey, "¡ZAS!");
+        Sonido.golpe(); sacudida = 0.25; invulnerable = 0.4;
+      } else { perderVida(); }
+      return;
+    }
+  }
+}
+
+function perderVida() {
+  vidas--; actualizarHUD(); Sonido.muerte(); sacudida = 0.5;
+  const [jx, jy] = posicion(jugador); chispas(jx, jy, C.rosa, 30);
+  if (vidas <= 0) { cambiarEstado("fin"); return; }
+  cambiarEstado("muerto"); temporizador = 1.6;
+}
+
+function ganarNivel() {
+  const bonus = A.puntos.nivel * glaciar();
+  puntos += bonus; if (puntos > record) { record = puntos; guardarRecord(); }
+  Sonido.nivel(); cambiarEstado("nivelOK"); temporizador = 2.4;
+  mostrarBanner(`¡Nivel superado!`, `+${bonus} puntos`);
+}
+
+// ---------- Bucle ----------
+let ultimo = performance.now();
+function bucle(ahora) {
+  const dt = Math.min((ahora - ultimo) / 1000, 0.05); ultimo = ahora;
+  actualizar(dt); dibujar();
+  requestAnimationFrame(bucle);
+}
+
+function actualizar(dt) {
+  tiempo += dt;
+  sacudida = Math.max(0, sacudida - dt);
+  particulas = particulas.filter((p) => (p.vida -= dt) > 0);
+  particulas.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * dt; });
+  textos = textos.filter((t) => (t.vida -= dt) > 0);
+  textos.forEach((t) => (t.y -= dt * 0.9));
+  if (bloques) bloques.forEach((b) => b.abierto && (b.anim = Math.min(1, b.anim + dt * 3)));
+
+  if (estado === "intro") {
+    temporizador -= dt;
+    if (temporizador <= 0) cambiarEstado("jugando");
+    return;
+  }
+  if (estado === "muerto" || estado === "nivelOK") {
+    temporizador -= dt;
+    if (temporizador <= 0) {
+      if (estado === "muerto") { colocarPersonajes(false); cambiarEstado("jugando"); }
+      else { nivel++; empezarNivel(); }
+    }
+    return;
+  }
+  if (estado !== "jugando") return;
+
+  invulnerable = Math.max(0, invulnerable - dt);
+  // Jugador: si sueltas, se para al llegar al centro de la casilla
+  if (teclas.length || jugador.prog > 0) {
+    if (jugador.prog > 0 && jugador.dir && teclas.length && teclas[teclas.length - 1] === OPUESTA[jugador.dir]) {
+      const [dx, dy] = DIRS[jugador.dir]; jugador.x += dx; jugador.y += dy;
+      jugador.prog = 1 - jugador.prog; jugador.dir = OPUESTA[jugador.dir]; jugador.mira = jugador.dir;
+    }
+    const antes = jugador.x * 100 + jugador.y + jugador.prog;
+    mover(jugador, jugador.vel * dt, (e) => teclas.length ? decidirJugador(e) : null, alEntrarJugador);
+    if (jugador.x * 100 + jugador.y + jugador.prog !== antes) jugador.paso += dt * 10;
+  }
+  if (estado !== "jugando") return;
+
+  const v = velEnemigo();
+  for (const e of enemigos) {
+    if (e.espera > 0) { e.espera -= dt; e.aparece = 1 - Math.max(0, e.espera); continue; }
+    e.aparece = 1;
+    const cfg = A.enemigos[e.tipo];
+    let vel = v * cfg.velocidad;
+    if (cfg.turbo && e.dir && e.prog > 0) vel *= (e.recto ? cfg.turbo : 1);
+    const dirAntes = e.dir;
+    mover(e, vel * dt, (en) => { const d = decidirEnemigo(en); en.recto = d === dirAntes; return d; });
+    e.paso += dt * 8;
+  }
+  choques();
+}
+
+// ---------- Dibujo ----------
+const lienzo = document.getElementById("lienzo"), ctx = lienzo.getContext("2d");
+let T = 24, OX = 0, OY = 0, DPR = 1;
+function ajustarTamano() {
+  const caja = lienzo.parentElement.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  T = Math.max(12, Math.floor(Math.min(caja.width / W, caja.height / (H + 0.6))));
+  const ancho = T * W, alto = Math.round(T * (H + 0.6));
+  lienzo.style.width = ancho + "px"; lienzo.style.height = alto + "px";
+  lienzo.width = ancho * DPR; lienzo.height = alto * DPR;
+  OX = 0; OY = Math.round(T * 0.6);
+}
+const px = (x) => OX + x * T + T / 2, py = (y) => OY + y * T + T / 2;
+
+function dibujar() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = C.fondo; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+  if (!bloques) return;
+  ctx.save();
+  if (sacudida > 0) ctx.translate((Math.random() - 0.5) * 8 * sacudida, (Math.random() - 0.5) * 8 * sacudida);
+  dibujarMuro();
+  dibujarSuelo();
+  bloques.forEach(dibujarBloque);
+  enemigos.forEach(dibujarEnemigo);
+  if (estado !== "fin") dibujarJugador();
+  particulas.forEach((p) => { ctx.globalAlpha = Math.min(1, p.vida * 2); ctx.fillStyle = p.color; const s = p.t * T; ctx.fillRect(px(p.x) - s / 2, py(p.y) - s / 2, s, s); });
+  ctx.globalAlpha = 1;
+  textos.forEach((t) => {
+    ctx.globalAlpha = Math.min(1, t.vida * 1.5);
+    ctx.font = `${Math.round(T * 0.62)}px "Lilita One", sans-serif`; ctx.textAlign = "center";
+    ctx.lineWidth = Math.max(3, T * 0.18); ctx.strokeStyle = C.tinta; ctx.strokeText(t.t, px(t.x), py(t.y));
+    ctx.fillStyle = t.color; ctx.fillText(t.t, px(t.x), py(t.y));
+  });
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function dibujarMuro() {
+  // Acantilado de hielo superior
+  const y0 = 0, alto = OY + T;
+  const g = ctx.createLinearGradient(0, y0, 0, alto);
+  g.addColorStop(0, "#1D4A75"); g.addColorStop(1, "#2D6B9E");
+  ctx.fillStyle = g; ctx.fillRect(0, y0, T * W, alto);
+  ctx.fillStyle = "rgba(255,255,255,.18)";
+  for (let x = 0; x < W; x += 2) ctx.fillRect(OX + x * T + T * 0.2, OY + T * 0.15, T * 0.9, T * 0.12);
+  // Puerta (iglú)
+  const cx = px(PUERTA_X), base = OY + T, r = T * 0.95;
+  ctx.fillStyle = C.nieve; ctx.strokeStyle = C.tinta; ctx.lineWidth = Math.max(2, T * 0.1);
+  ctx.beginPath(); ctx.arc(cx, base, r * 1.35, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = puertaAbierta ? C.amarillo : "#2A4D6E";
+  if (puertaAbierta) { ctx.shadowColor = C.amarillo; ctx.shadowBlur = T * (0.6 + Math.sin(tiempo * 6) * 0.3); }
+  ctx.beginPath(); ctx.arc(cx, base, r * 0.7, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  if (!puertaAbierta) {
+    ctx.strokeStyle = C.hieloClaro; ctx.lineWidth = Math.max(2, T * 0.09);
+    for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(cx + k * r * 0.3, base); ctx.lineTo(cx + k * r * 0.3, base - r * 0.6 * Math.cos(k * 0.5)); ctx.stroke(); }
+  }
+}
+
+function dibujarSuelo() {
+  for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!esPasillo(x, y)) continue;
+    const X = OX + x * T, Y = OY + y * T;
+    ctx.fillStyle = (x + y) % 2 ? C.nieve : C.nieveSombra; ctx.fillRect(X, Y, T + 0.5, T + 0.5);
+    if (huellas[y][x]) {
+      ctx.fillStyle = C.huella;
+      const s = T * 0.13;
+      ctx.beginPath(); ctx.ellipse(X + T * 0.36, Y + T * 0.38, s, s * 1.4, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(X + T * 0.64, Y + T * 0.64, s, s * 1.4, 0.3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+function dibujarBloque(b) {
+  const X = OX + b.x0 * T, Y = OY + b.y0 * T, Wb = BW * T, Hb = BH * T, r = T * 0.28, m = T * 0.08;
+  ctx.lineWidth = Math.max(2, T * 0.1); ctx.strokeStyle = C.tinta;
+  if (!b.abierto) {
+    redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.fillStyle = C.hieloOscuro; ctx.fill();
+    redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2 - T * 0.22, r); ctx.fillStyle = C.hielo; ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.75)";
+    redondo(X + T * 0.35, Y + T * 0.3, Wb * 0.38, T * 0.16, T * 0.08); ctx.fill();
+    redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.stroke();
+    // progreso del perímetro: brillo en las esquinas cuando falta poco
+    const hechas = b.borde.filter(([x, y]) => huellas[y][x]).length / b.borde.length;
+    if (hechas > 0.5) { ctx.globalAlpha = (hechas - 0.5) * 1.6; ctx.strokeStyle = C.amarillo; redondo(X + m * 2.5, Y + m * 2.5, Wb - m * 5, Hb - m * 5, r * 0.7); ctx.stroke(); ctx.globalAlpha = 1; }
+    return;
+  }
+  // Bloque abierto
+  redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.fillStyle = "#123459"; ctx.fill(); ctx.stroke();
+  const esc = 0.5 + 0.5 * easeOutBack(b.anim);
+  const cx = X + Wb / 2, cy = Y + Hb / 2;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(esc, esc);
+  Iconos[b.dentro] && Iconos[b.dentro](ctx, T * 1.15, tiempo);
+  ctx.restore();
+}
+const easeOutBack = (t) => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+function redondo(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+function dibujarJugador() {
+  const [x, y] = posicion(jugador);
+  const parpadeo = invulnerable > 0 && estado === "jugando" && Math.floor(tiempo * 12) % 2;
+  if (parpadeo) return;
+  ctx.save(); ctx.translate(px(x), py(y) - T * 0.08);
+  if (tieneBola) { ctx.shadowColor = "#BFF3FF"; ctx.shadowBlur = T * (0.7 + Math.sin(tiempo * 8) * 0.3); }
+  Personajes.pinguino(ctx, T * 1.25, jugador.mira, jugador.paso, estado === "muerto");
+  ctx.restore();
+}
+function dibujarEnemigo(e) {
+  const [x, y] = posicion(e);
+  ctx.save(); ctx.translate(px(x), py(y) - T * 0.08);
+  if (e.espera > 0) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(tiempo * 14); ctx.scale(e.aparece, e.aparece); }
+  Personajes[e.tipo](ctx, T * 1.3, e.mira, e.paso);
+  ctx.restore();
+}
+
+// ---------- Interfaz ----------
+const $ = (s) => document.querySelector(s);
+function actualizarHUD() {
+  $("#hud-puntos").textContent = puntos.toLocaleString("es-ES");
+  $("#hud-record").textContent = record.toLocaleString("es-ES");
+  $("#hud-nivel").textContent = `Glaciar ${glaciar()} · Nivel ${nivelEnGlaciar()}`;
+  $("#hud-vidas").innerHTML = Array.from({ length: Math.max(vidas, 0) }, () => '<i class="vida"></i>').join("");
+}
+function actualizarObjetos() {
+  $("#obj-llave").classList.toggle("on", !!tieneLlave);
+  $("#obj-huevo").classList.toggle("on", !!tieneHuevo);
+  $("#obj-bola").classList.toggle("on", !!tieneBola);
+}
+setInterval(() => estado === "jugando" && actualizarObjetos(), 120);
+
+function cambiarEstado(n) {
+  estado = n;
+  $("#pantalla-titulo").hidden = n !== "titulo";
+  $("#pantalla-pausa").hidden = n !== "pausa";
+  $("#pantalla-fin").hidden = n !== "fin";
+  if (n !== "nivelOK" && n !== "intro") $("#banner").hidden = true;
+  if (n === "fin") {
+    $("#fin-puntos").textContent = puntos.toLocaleString("es-ES");
+    $("#fin-nivel").textContent = `Llegaste al glaciar ${glaciar()}, nivel ${nivelEnGlaciar()}`;
+    $("#fin-record").hidden = !(puntos > 0 && puntos >= record);
+    Musica.parar(); Sonido.finPartida();
+  }
+  if (n === "jugando" || n === "intro") Musica.sonar();
+  if (n === "pausa" || n === "titulo") Musica.parar();
+  if (n !== "jugando" && n !== "intro") teclas.length = 0;
+}
+function mostrarBanner(t, s) { $("#banner-t").textContent = t; $("#banner-s").textContent = s; $("#banner").hidden = false; }
+
+function empezarNivel() {
+  prepararNivel(); actualizarHUD(); actualizarObjetos();
+  const nuevo = nivelEnGlaciar() === 1 && glaciar() > 1
+    ? Object.values(A.enemigos).find((en) => en.desdeGlaciar === glaciar()) : null;
+  cambiarEstado("intro"); temporizador = 1.8;
+  mostrarBanner(`Glaciar ${glaciar()} · Nivel ${nivelEnGlaciar()}`, nuevo ? `¡Nuevo enemigo: ${nuevo.nombre}!` : "Encuentra la llave y el huevo dorado");
+}
+function nuevaPartida() {
+  nivel = 1; puntos = 0; vidas = A.vidas; Sonido.iniciar(); empezarNivel();
+  $("#pantalla-titulo").hidden = true; $("#pantalla-fin").hidden = true;
+}
+
+// ---------- Controles ----------
+const TECLAS = { ArrowUp: "arriba", ArrowDown: "abajo", ArrowLeft: "izquierda", ArrowRight: "derecha", w: "arriba", s: "abajo", a: "izquierda", d: "derecha", W: "arriba", S: "abajo", A: "izquierda", D: "derecha" };
+const jugable = () => estado === "jugando" || estado === "intro";
+const pulsar = (d) => { const i = teclas.indexOf(d); if (i >= 0) teclas.splice(i, 1); teclas.push(d); };
+const soltar = (d) => { const i = teclas.indexOf(d); if (i >= 0) teclas.splice(i, 1); };
+addEventListener("keydown", (e) => {
+  if (TECLAS[e.key]) { e.preventDefault(); if (jugable()) pulsar(TECLAS[e.key]); return; }
+  if (e.key === "Escape" || e.key === "p" || e.key === "P") alternarPausa();
+  if ((e.key === "Enter" || e.key === " ") && (estado === "titulo" || estado === "fin")) { e.preventDefault(); nuevaPartida(); }
+});
+addEventListener("keyup", (e) => TECLAS[e.key] && soltar(TECLAS[e.key]));
+addEventListener("blur", () => { teclas.length = 0; if (estado === "jugando") alternarPausa(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "jugando") alternarPausa(); });
+
+// Cruceta táctil: mantener pulsado = moverse
+document.querySelectorAll(".cruceta button").forEach((b) => {
+  const d = b.dataset.dir;
+  const on = (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add("pulsado"); if (jugable()) pulsar(d); };
+  const off = () => { b.classList.remove("pulsado"); soltar(d); };
+  b.addEventListener("pointerdown", on);
+  b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off); b.addEventListener("lostpointercapture", off);
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+});
+// Arrastrar el dedo sobre el tablero = joystick
+let toque = null;
+lienzo.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") { toque = { x: e.clientX, y: e.clientY, d: null }; lienzo.setPointerCapture(e.pointerId); } });
+lienzo.addEventListener("pointermove", (e) => {
+  if (!toque || !jugable()) return;
+  const dx = e.clientX - toque.x, dy = e.clientY - toque.y;
+  if (Math.hypot(dx, dy) < 14) return;
+  const d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "derecha" : "izquierda") : (dy > 0 ? "abajo" : "arriba");
+  if (d !== toque.d) { if (toque.d) soltar(toque.d); toque.d = d; pulsar(d); }
+  toque.x = e.clientX - Math.sign(dx) * 8; toque.y = e.clientY - Math.sign(dy) * 8;
+});
+const finToque = () => { if (toque?.d) soltar(toque.d); toque = null; };
+lienzo.addEventListener("pointerup", finToque); lienzo.addEventListener("pointercancel", finToque);
+
+function alternarPausa() {
+  if (estado === "jugando") cambiarEstado("pausa");
+  else if (estado === "pausa") cambiarEstado("jugando");
+}
+$("#btn-jugar").addEventListener("click", nuevaPartida);
+$("#btn-otra").addEventListener("click", nuevaPartida);
+$("#btn-pausa").addEventListener("click", alternarPausa);
+$("#btn-seguir").addEventListener("click", alternarPausa);
+$("#btn-salir").addEventListener("click", () => { cambiarEstado("titulo"); pintarTitulo(); });
+$("#btn-sonido").addEventListener("click", () => { const on = Sonido.alternar(); $("#btn-sonido").setAttribute("aria-pressed", on); $("#btn-sonido").textContent = on ? "🔊" : "🔇"; if (on && estado === "jugando") Musica.sonar(); });
+
+function pintarTitulo() {
+  $("#titulo-nombre").textContent = A.nombre;
+  $("#titulo-record").textContent = record ? `Récord: ${record.toLocaleString("es-ES")}` : "¡Consigue el primer récord!";
+  document.title = A.nombre;
+}
+
+// Solo lectura, para pruebas automáticas y para curiosos con la consola
+window.__fuga = () => ({ estado, nivel, puntos, vidas, jugador: { ...jugador }, enemigos: enemigos.length,
+  abiertos: bloques.filter((b) => b.abierto).length, tieneLlave, tieneHuevo, tieneBola, puertaAbierta, W, H, PUERTA_X });
+
+// ---------- Arranque ----------
+addEventListener("resize", ajustarTamano);
+new ResizeObserver(ajustarTamano).observe(lienzo.parentElement);
+pintarTitulo(); ajustarTamano();
+if (!Sonido.activo) { $("#btn-sonido").textContent = "🔇"; $("#btn-sonido").setAttribute("aria-pressed", false); }
+prepararNivel(); actualizarHUD(); // tablero de fondo en la pantalla de título
+cambiarEstado("titulo");
+requestAnimationFrame(bucle);
+document.fonts?.ready.then(() => dibujar());
+})();

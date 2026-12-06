@@ -1,0 +1,174 @@
+/* =========================================================
+   SANGAER: FUGA HELADA · personajes e iconos
+   Cada función dibuja centrada en (0,0). "t" es el tamaño
+   de una casilla. Estilo: cabezones, contorno grueso, colores
+   fuertes. Todos los diseños son originales.
+   ========================================================= */
+const TINTA = "#1B1038";
+
+function trazo(ctx, t, color) {
+  ctx.lineWidth = Math.max(1.2, t * 0.048); ctx.strokeStyle = TINTA; ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (color) { ctx.fillStyle = color; ctx.fill(); }
+  ctx.stroke();
+}
+function elipse(ctx, x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); }
+function ojos(ctx, t, dx, mirada, ancho = 0.13, alto = 0.15, sep = 0.17, y = -0.12, enfado = 0) {
+  for (const s of [-1, 1]) {
+    elipse(ctx, (s * sep + dx * 0.05) * t, y * t, ancho * t, alto * t); trazo(ctx, t, "#fff");
+    elipse(ctx, (s * sep + dx * 0.05 + mirada[0] * 0.04) * t, (y + 0.02 + mirada[1] * 0.03) * t, ancho * 0.5 * t, alto * 0.55 * t);
+    ctx.fillStyle = TINTA; ctx.fill();
+    if (enfado) {
+      ctx.beginPath(); ctx.moveTo((s * sep - s * 0.13) * t, (y - 0.2) * t); ctx.lineTo((s * sep + s * 0.12) * t, (y - 0.13) * t);
+      ctx.lineWidth = t * 0.07; ctx.strokeStyle = TINTA; ctx.stroke();
+    }
+  }
+}
+const MIRADA = { arriba: [0, -1], abajo: [0, 1], izquierda: [-1, 0], derecha: [1, 0] };
+
+const Personajes = {
+  // ---------- El pingüino de SANGAER ----------
+  pinguino(ctx, t, mira = "abajo", paso = 0, muerto = false) {
+    const m = MIRADA[mira] || [0, 1];
+    const bal = Math.sin(paso) * 0.12;
+    ctx.save(); ctx.rotate(muerto ? Math.PI * 0.5 : bal);
+    // pies
+    for (const s of [-1, 1]) { elipse(ctx, s * 0.16 * t, 0.42 * t + (s * Math.sin(paso) * 0.03 * t), 0.12 * t, 0.06 * t); trazo(ctx, t, "#FF8A1F"); }
+    // alas
+    for (const s of [-1, 1]) { elipse(ctx, s * 0.36 * t, 0.08 * t, 0.09 * t, 0.2 * t, s * (0.35 + Math.sin(paso * 2) * 0.15)); trazo(ctx, t, "#2B1D55"); }
+    // cuerpo
+    elipse(ctx, 0, 0.05 * t, 0.36 * t, 0.42 * t); trazo(ctx, t, "#2B1D55");
+    elipse(ctx, m[0] * 0.04 * t, 0.13 * t, 0.24 * t, 0.3 * t); ctx.fillStyle = "#fff"; ctx.fill();
+    if (mira !== "arriba") {
+      ojos(ctx, t, m[0], m, 0.09, 0.11, 0.12, -0.12);
+      ctx.beginPath(); ctx.moveTo((m[0] * 0.08 - 0.08) * t, 0.0); ctx.lineTo((m[0] * 0.08 + 0.08) * t, 0.0); ctx.lineTo(m[0] * 0.12 * t, 0.11 * t); ctx.closePath(); trazo(ctx, t, "#FF8A1F");
+      for (const s of [-1, 1]) { elipse(ctx, s * 0.22 * t, 0.03 * t, 0.05 * t, 0.03 * t); ctx.fillStyle = "rgba(255,79,163,.6)"; ctx.fill(); }
+    }
+    // gorro naranja
+    ctx.beginPath(); ctx.moveTo(-0.3 * t, -0.27 * t); ctx.quadraticCurveTo(0, -0.72 * t, 0.3 * t, -0.27 * t); ctx.closePath(); trazo(ctx, t, "#FF8A1F");
+    ctx.beginPath(); ctx.roundRect(-0.33 * t, -0.33 * t, 0.66 * t, 0.12 * t, 0.06 * t); trazo(ctx, t, "#FFD23F");
+    elipse(ctx, 0, -0.58 * t, 0.08 * t, 0.08 * t); trazo(ctx, t, "#FFD23F");
+    ctx.restore();
+  },
+
+  // ---------- Morsacho: morsa grandota con gorra al revés ----------
+  morsacho(ctx, t, mira = "abajo", paso = 0) {
+    const m = MIRADA[mira] || [0, 1], b = Math.abs(Math.sin(paso)) * 0.04;
+    ctx.save(); ctx.translate(0, -b * t);
+    for (const s of [-1, 1]) { elipse(ctx, s * 0.3 * t, 0.4 * t, 0.15 * t, 0.07 * t, s * 0.3); trazo(ctx, t, "#7A4A2E"); }
+    elipse(ctx, 0, 0.06 * t, 0.46 * t, 0.42 * t); trazo(ctx, t, "#A8673F");
+    elipse(ctx, 0, 0.18 * t, 0.3 * t, 0.22 * t); ctx.fillStyle = "#C98A5E"; ctx.fill();
+    // gorra al revés
+    ctx.beginPath(); ctx.arc(0, -0.2 * t, 0.3 * t, Math.PI, 0); ctx.closePath(); trazo(ctx, t, "#E8343A");
+    const visera = m[0] < 0 ? 0.0 : -0.4; // la visera mira hacia atrás
+    ctx.beginPath(); ctx.roundRect(visera * t, -0.27 * t, 0.4 * t, 0.09 * t, 0.04 * t); trazo(ctx, t, "#B8222A");
+    if (mira !== "arriba") {
+      ojos(ctx, t, m[0], m, 0.08, 0.08, 0.15, -0.08, 1);
+      // morro y bigotes
+      for (const s of [-1, 1]) { elipse(ctx, s * 0.1 * t, 0.12 * t, 0.12 * t, 0.09 * t); trazo(ctx, t, "#C98A5E"); }
+      elipse(ctx, 0, 0.05 * t, 0.06 * t, 0.04 * t); ctx.fillStyle = TINTA; ctx.fill();
+      // colmillos de oro
+      for (const s of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(s * 0.07 * t, 0.18 * t); ctx.lineTo(s * 0.13 * t, 0.18 * t); ctx.lineTo(s * 0.1 * t, 0.42 * t); ctx.closePath(); trazo(ctx, t, "#fff");
+        ctx.beginPath(); ctx.moveTo(s * 0.085 * t, 0.33 * t); ctx.lineTo(s * 0.115 * t, 0.33 * t); ctx.lineTo(s * 0.1 * t, 0.42 * t); ctx.closePath(); ctx.fillStyle = "#FFC93C"; ctx.fill();
+      }
+    }
+    ctx.restore();
+  },
+
+  // ---------- Kraken Jr.: pulpito con gafas de esquí ----------
+  kraken(ctx, t, mira = "abajo", paso = 0) {
+    const m = MIRADA[mira] || [0, 1];
+    ctx.save();
+    for (let k = 0; k < 5; k++) {
+      const x = (-0.3 + k * 0.15) * t, o = Math.sin(paso * 1.5 + k) * 0.06 * t;
+      ctx.beginPath(); ctx.moveTo(x, 0.1 * t); ctx.quadraticCurveTo(x + o, 0.32 * t, x - o, 0.46 * t);
+      ctx.lineWidth = t * 0.16; ctx.strokeStyle = TINTA; ctx.stroke();
+      ctx.lineWidth = t * 0.09; ctx.strokeStyle = "#9B5CFF"; ctx.stroke();
+    }
+    elipse(ctx, 0, -0.05 * t, 0.4 * t, 0.38 * t); trazo(ctx, t, "#9B5CFF");
+    for (const [x, y, r] of [[-0.2, -0.28, 0.05], [0.18, -0.3, 0.04], [0.26, -0.12, 0.035]]) { elipse(ctx, x * t, y * t, r * t, r * t); ctx.fillStyle = "#C9A4FF"; ctx.fill(); }
+    if (mira !== "arriba") {
+      // gafas de esquí
+      ctx.beginPath(); ctx.roundRect(-0.36 * t, -0.17 * t, 0.72 * t, 0.2 * t, 0.1 * t); trazo(ctx, t, "#3BE0FF");
+      ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(-0.28 * t, -0.13 * t, 0.16 * t, 0.04 * t);
+      for (const s of [-1, 1]) { elipse(ctx, (s * 0.15 + m[0] * 0.05) * t, (-0.07 + m[1] * 0.02) * t, 0.04 * t, 0.04 * t); ctx.fillStyle = TINTA; ctx.fill(); }
+      ctx.beginPath(); ctx.arc(0.02 * t, 0.12 * t, 0.07 * t, 0.15, Math.PI - 0.15); ctx.lineWidth = t * 0.05; ctx.strokeStyle = TINTA; ctx.stroke();
+    } else {
+      ctx.fillStyle = "#3BE0FF"; ctx.fillRect(-0.4 * t, -0.1 * t, 0.8 * t, 0.06 * t);
+    }
+    ctx.restore();
+  },
+
+  // ---------- Foca Ninja: foca con bandana roja ----------
+  ninja(ctx, t, mira = "abajo", paso = 0) {
+    const m = MIRADA[mira] || [0, 1];
+    ctx.save(); ctx.rotate(Math.sin(paso) * 0.06);
+    // colas de la bandana
+    for (const s of [0, 1]) {
+      ctx.beginPath(); ctx.moveTo(0.28 * t, -0.18 * t);
+      ctx.quadraticCurveTo(0.5 * t, (-0.3 + s * 0.15 + Math.sin(paso * 2 + s) * 0.05) * t, 0.62 * t, (-0.12 + s * 0.14) * t);
+      ctx.lineWidth = t * 0.14; ctx.strokeStyle = TINTA; ctx.stroke(); ctx.lineWidth = t * 0.07; ctx.strokeStyle = "#E8343A"; ctx.stroke();
+    }
+    for (const s of [-1, 1]) { elipse(ctx, s * 0.32 * t, 0.3 * t, 0.12 * t, 0.07 * t, s * 0.6); trazo(ctx, t, "#7C8AA0"); }
+    elipse(ctx, 0, 0.05 * t, 0.36 * t, 0.42 * t); trazo(ctx, t, "#A9B6C8");
+    elipse(ctx, 0, 0.2 * t, 0.22 * t, 0.2 * t); ctx.fillStyle = "#D5DEEA"; ctx.fill();
+    for (const [x, y] of [[-0.2, 0.25], [0.22, 0.05], [-0.1, 0.38]]) { elipse(ctx, x * t, y * t, 0.03 * t, 0.025 * t); ctx.fillStyle = "#7C8AA0"; ctx.fill(); }
+    // bandana
+    ctx.beginPath(); ctx.roundRect(-0.37 * t, -0.24 * t, 0.74 * t, 0.15 * t, 0.06 * t); trazo(ctx, t, "#E8343A");
+    if (mira !== "arriba") {
+      for (const s of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo((s * 0.06 + m[0] * 0.04) * t, -0.18 * t); ctx.lineTo((s * 0.25 + m[0] * 0.04) * t, -0.2 * t); ctx.lineTo((s * 0.23 + m[0] * 0.04) * t, -0.12 * t); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill();
+        elipse(ctx, (s * 0.16 + m[0] * 0.06) * t, -0.16 * t, 0.025 * t, 0.025 * t); ctx.fillStyle = TINTA; ctx.fill();
+      }
+      elipse(ctx, m[0] * 0.04 * t, 0.02 * t, 0.05 * t, 0.035 * t); ctx.fillStyle = TINTA; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-0.06 * t, 0.1 * t); ctx.lineTo(0.06 * t, 0.1 * t); ctx.lineWidth = t * 0.04; ctx.strokeStyle = TINTA; ctx.stroke();
+    }
+    ctx.restore();
+  },
+};
+
+const Iconos = {
+  pez(ctx, t, tiempo) {
+    ctx.save(); ctx.rotate(Math.sin(tiempo * 3) * 0.12);
+    ctx.beginPath(); ctx.moveTo(0.2 * t, 0); ctx.lineTo(0.38 * t, -0.14 * t); ctx.lineTo(0.38 * t, 0.14 * t); ctx.closePath(); trazo(ctx, t, "#FFB020");
+    elipse(ctx, -0.04 * t, 0, 0.28 * t, 0.16 * t); trazo(ctx, t, "#FFD23F");
+    elipse(ctx, -0.18 * t, -0.03 * t, 0.035 * t, 0.035 * t); ctx.fillStyle = TINTA; ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.7)"; elipse(ctx, -0.02 * t, -0.07 * t, 0.12 * t, 0.03 * t); ctx.fill();
+    ctx.restore();
+  },
+  llave(ctx, t, tiempo) {
+    ctx.save(); ctx.rotate(-0.5 + Math.sin(tiempo * 2) * 0.1);
+    ctx.beginPath(); ctx.roundRect(-0.05 * t, -0.1 * t, 0.42 * t, 0.1 * t, 0.03 * t); trazo(ctx, t, "#FFC93C");
+    ctx.beginPath(); ctx.rect(0.22 * t, 0, 0.06 * t, 0.12 * t); ctx.rect(0.31 * t, 0, 0.06 * t, 0.08 * t); trazo(ctx, t, "#FFC93C");
+    elipse(ctx, -0.16 * t, -0.05 * t, 0.16 * t, 0.16 * t); trazo(ctx, t, "#FFD23F");
+    elipse(ctx, -0.16 * t, -0.05 * t, 0.06 * t, 0.06 * t); ctx.fillStyle = "#123459"; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  },
+  huevo(ctx, t, tiempo) {
+    ctx.save(); ctx.shadowColor = "#FFD23F"; ctx.shadowBlur = t * (0.4 + Math.sin(tiempo * 4) * 0.2);
+    ctx.beginPath(); ctx.moveTo(0, -0.3 * t);
+    ctx.bezierCurveTo(0.22 * t, -0.3 * t, 0.26 * t, 0.06 * t, 0.24 * t, 0.12 * t);
+    ctx.bezierCurveTo(0.2 * t, 0.32 * t, -0.2 * t, 0.32 * t, -0.24 * t, 0.12 * t);
+    ctx.bezierCurveTo(-0.26 * t, 0.06 * t, -0.22 * t, -0.3 * t, 0, -0.3 * t); trazo(ctx, t, "#FFC93C");
+    ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.moveTo(-0.22 * t, 0.02 * t); for (let k = 0; k < 6; k++) ctx.lineTo((-0.22 + (k + 1) * 0.074) * t, (k % 2 ? 0.02 : 0.08) * t);
+    ctx.lineWidth = t * 0.05; ctx.strokeStyle = "#E39B1A"; ctx.stroke();
+    elipse(ctx, -0.08 * t, -0.15 * t, 0.05 * t, 0.08 * t, -0.3); ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fill();
+    ctx.restore();
+  },
+  bolaNieve(ctx, t, tiempo) {
+    ctx.save(); ctx.shadowColor = "#8FE6FF"; ctx.shadowBlur = t * 0.5;
+    elipse(ctx, 0, 0, 0.24 * t, 0.24 * t); trazo(ctx, t, "#fff"); ctx.shadowBlur = 0;
+    for (let k = 0; k < 4; k++) { const a = tiempo * 2 + k * Math.PI / 2; elipse(ctx, Math.cos(a) * 0.34 * t, Math.sin(a) * 0.34 * t, 0.035 * t, 0.035 * t); ctx.fillStyle = "#8FE6FF"; ctx.fill(); }
+    elipse(ctx, -0.08 * t, -0.08 * t, 0.06 * t, 0.06 * t); ctx.fillStyle = "#D6F6FF"; ctx.fill();
+    ctx.restore();
+  },
+  enemigo(ctx, t) {
+    // agujero en el hielo del que ha salido un enemigo
+    elipse(ctx, 0, 0.05 * t, 0.32 * t, 0.16 * t); trazo(ctx, t, "#0A1A2E");
+    ctx.font = `${Math.round(t * 0.32)}px "Lilita One", sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#FF4FA3"; ctx.fillText("!", 0, -0.12 * t);
+  },
+  vacio(ctx, t) {
+    for (const [x, y, r] of [[-0.12, 0.05, 0.1], [0.08, 0.08, 0.08], [0.02, -0.06, 0.07]]) { elipse(ctx, x * t, y * t, r * t, r * t * 0.8); ctx.fillStyle = "#3D6A93"; ctx.fill(); }
+  },
+};
