@@ -97,6 +97,17 @@
   #banner-t{font:400 clamp(30px,9vw,46px)/1 var(--display);color:var(--amarillo);-webkit-text-stroke:7px var(--tinta);paint-order:stroke fill;white-space:nowrap}
   #banner-s{margin-top:8px;padding:6px 14px;border-radius:999px;background:var(--tinta);color:#fff;font-size:15px;display:inline-block}
   @keyframes entra{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
+  .form-ranking{width:100%;display:flex;flex-direction:column;gap:8px;padding:12px;border:3px solid var(--tinta);border-radius:16px;background:#12304F}
+  .form-ranking label{font:400 18px var(--display);color:var(--amarillo)}
+  .fila-ranking{display:flex;gap:8px}
+  .fila-ranking input{flex:1;min-width:0;min-height:48px;padding:0 12px;border:3px solid var(--tinta);border-radius:12px;font:800 18px var(--texto);color:var(--tinta);background:#fff}
+  .fila-ranking .btn{min-height:48px;padding:6px 16px}
+  .aviso-ranking{margin:0;min-height:1.2em;font-size:15px;color:#BFF3FF}
+  .top-fin{width:100%;margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:15px}
+  .top-fin:empty{display:none}
+  .top-fin li{display:flex;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.07)}
+  .top-fin li.yo{background:var(--amarillo);color:var(--tinta)}
+  .top-fin b{font-family:var(--display);font-weight:400}
 </style>
 </head>
 <body>
@@ -167,6 +178,15 @@
       <p class="nuevo-record" id="fin-record" hidden>¡Nuevo récord!</p>
       <p class="grande" id="fin-puntos">0</p>
       <p id="fin-nivel"></p>
+      <form class="form-ranking" id="form-ranking" hidden>
+        <label for="nombre-ranking">🏆 Escribe tu nombre para el ranking</label>
+        <div class="fila-ranking">
+          <input id="nombre-ranking" maxlength="12" autocomplete="nickname" placeholder="Tu apodo" required>
+          <button class="btn btn-sec" type="submit" id="btn-guardar">Guardar</button>
+        </div>
+        <p class="aviso-ranking" id="aviso-ranking" role="status"></p>
+      </form>
+      <ol class="top-fin" id="top-fin"></ol>
       <button class="btn" id="btn-otra">Otra partida</button>
     </div>
   </section>
@@ -176,6 +196,7 @@
   <script src="config.js"></script>
   <script src="graficos.js"></script>
   <script src="audio.js"></script>
+  <script src="ranking.js"></script>
   <script src="juego.js"></script>
   <script>
     // Retratos de los enemigos en la portada
