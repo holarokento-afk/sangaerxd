@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SANGAER · Web oficial</title>
+<meta name="description" content="La web oficial de SANGAER: memes, edits de fútbol y anime, y Brawl Stars. Bienvenidos a la comunidad de los pingüinitos.">
+<meta name="theme-color" content="#FF8A1F">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="SANGAER · Web oficial">
+<meta property="og:description" content="Memes, edits y Brawl Stars. La comunidad de los pingüinitos 🐧">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23FF8A1F' stroke='%231B1038' stroke-width='4'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' font-family='Arial Black' fill='%23fff'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<a class="saltar" href="#todos">Saltar a los vídeos</a>
+
+<!-- ============ CABECERA ============ -->
+<header class="nav" id="nav">
+  <a class="marca" href="#inicio" aria-label="SANGAER, inicio">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="29" fill="#FF8A1F" stroke="#1B1038" stroke-width="5"/>
+      <circle cx="32" cy="32" r="20" fill="none" stroke="#FFD23F" stroke-width="3" stroke-dasharray="6 5"/>
+      <path d="M41 19H27a7 7 0 0 0 0 14h10a4 4 0 0 1 0 8H22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M41 19H27a7 7 0 0 0 0 14h10a4 4 0 0 1 0 8H22" fill="none" stroke="#1B1038" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/>
+    </svg>
+    <span>SANGAER</span>
+  </a>
+  <nav class="enlaces" aria-label="Secciones">
+    <a href="#ultimo">Lo último</a>
+    <a href="#podio">Top</a>
+    <a href="#todos">Vídeos</a>
+    <a href="#hector">Sobre mí</a>
+  </nav>
+  <a class="btn-sub" data-canal target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z"/></svg>
+    Suscribirme
+  </a>
+</header>
+
+<main>
+<!-- ============ PORTADA ============ -->
+<section class="hero" id="inicio">
+  <div class="rayos" aria-hidden="true"></div>
+  <div class="confeti-fijo" aria-hidden="true">
+    <i style="--x:8%;--y:22%;--r:20deg"></i><i style="--x:88%;--y:18%;--r:-30deg"></i>
+    <i style="--x:14%;--y:78%;--r:45deg"></i><i style="--x:80%;--y:74%;--r:10deg"></i>
+    <i style="--x:50%;--y:10%;--r:-15deg"></i><i style="--x:30%;--y:88%;--r:60deg"></i>
+    <b style="--x:92%;--y:46%"></b><b style="--x:5%;--y:50%"></b><b style="--x:66%;--y:90%"></b>
+  </div>
+
+  <div class="hero-centro">
+    <p class="saludo">¡Bienvenidos a la comunidad de los pingüinitos!</p>
+
+    <div class="titular-caja">
+      <svg class="pingu" viewBox="0 0 200 220" aria-hidden="true">
+        <defs>
+          <radialGradient id="pg-cuerpo" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#3a2a66"/><stop offset="1" stop-color="#1B1038"/></radialGradient>
+          <radialGradient id="pg-panza" cx=".45" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3f6ff"/></radialGradient>
+        </defs>
+        <ellipse cx="100" cy="212" rx="62" ry="8" fill="#1B1038" opacity=".25"/>
+        <g class="pingu-ala-d"><path d="M150 112c22 8 34 26 32 44-14-4-28-14-38-30z" fill="#1B1038"/></g>
+        <path d="M100 36c-46 0-66 44-66 96 0 46 26 74 66 74s66-28 66-74c0-52-20-96-66-96z" fill="url(#pg-cuerpo)" stroke="#1B1038" stroke-width="6"/>
+        <path d="M100 82c-30 0-42 30-42 64 0 32 16 52 42 52s42-20 42-52c0-34-12-64-42-64z" fill="url(#pg-panza)"/>
+        <g class="pingu-ala-i"><path d="M44 116c-22 4-38 18-40 36 14 0 30-6 42-20z" fill="#1B1038"/></g>
+        <!-- gorro -->
+        <path d="M50 66c4-34 28-50 50-50s46 16 50 50c-30-10-70-10-100 0z" fill="#FF8A1F" stroke="#1B1038" stroke-width="6" stroke-linejoin="round"/>
+        <rect x="44" y="58" width="112" height="18" rx="9" fill="#FFD23F" stroke="#1B1038" stroke-width="6"/>
+        <circle cx="100" cy="12" r="11" fill="#FFD23F" stroke="#1B1038" stroke-width="5"/>
+        <!-- cara -->
+        <ellipse cx="80" cy="98" rx="13" ry="15" fill="#fff"/><ellipse cx="120" cy="98" rx="13" ry="15" fill="#fff"/>
+        <g class="pingu-ojos"><circle cx="83" cy="101" r="7" fill="#1B1038"/><circle cx="117" cy="101" r="7" fill="#1B1038"/>
+        <circle cx="85" cy="98" r="2.4" fill="#fff"/><circle cx="119" cy="98" r="2.4" fill="#fff"/></g>
+        <path d="M86 116h28l-14 16z" fill="#FF8A1F" stroke="#1B1038" stroke-width="5" stroke-linejoin="round"/>
+        <ellipse cx="66" cy="122" rx="8" ry="5" fill="#FF4FA3" opacity=".55"/><ellipse cx="134" cy="122" rx="8" ry="5" fill="#FF4FA3" opacity=".55"/>
+        <path d="M70 204c-4 8 4 12 18 10M130 204c4 8-4 12-18 10" fill="#FF8A1F" stroke="#1B1038" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <h1 class="titular" aria-label="SANGAER">
+        <span style="--i:0">S</span><span style="--i:1">A</span><span style="--i:2">N</span><span style="--i:3">G</span><span style="--i:4">A</span><span style="--i:5">E</span><span style="--i:6">R</span>
+      </h1>
+    </div>
+
+    <p class="lema">Memes, edits de fútbol y anime, y partidas de Brawl Stars.<br>Todo lo que sube Héctor, en un solo sitio.</p>
+
+    <div class="pegatinas" aria-label="El canal en cifras">
+      <div class="peg peg-a"><strong data-cuenta="suscriptores">691</strong><span>pingüinitos suscritos</span></div>
+      <div class="peg peg-b"><strong data-cuenta="videos">102</strong><span>vídeos subidos</span></div>
+      <div class="peg peg-c"><strong data-cuenta="visitas">460K</strong><span>visitas en total</span></div>
+    </div>
+
+    <div class="hero-acciones">
+      <a class="btn btn-grande" href="#todos">Ver los vídeos</a>
+      <a class="btn btn-blanco" data-canal target="_blank" rel="noopener">Ir al canal de YouTube</a>
+    </div>
+  </div>
+
+  <svg class="ola" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c120 30 240 40 360 20S600 0 720 20s240 50 360 40 240-40 360-30v60H0z" fill="#1B1038"/></svg>
+</section>
+
+<!-- ============ LO ÚLTIMO ============ -->
+<section class="banda" id="ultimo">
+  <div class="cab">
+    <h2>Recién salido del horno</h2>
+    <p class="cab-sub">Lo último que ha subido al canal. Se actualiza solo.</p>
+  </div>
+  <div class="ultimo" id="ultimo-grid"></div>
+</section>
+
+<!-- ============ PODIO ============ -->
+<section class="banda banda-podio" id="podio">
+  <div class="cab">
+    <h2>El podio de los más vistos</h2>
+    <p class="cab-sub">Los tres vídeos con más visitas de todo el canal.</p>
+  </div>
+  <div class="podio" id="podio-grid"></div>
+</section>
+
+<!-- ============ TODOS ============ -->
+<section class="banda" id="todos">
+  <div class="cab">
+    <h2>Todos los vídeos</h2>
+    <p class="cab-sub" id="contador">Cargando vídeos…</p>
+  </div>
+
+  <div class="filtros" id="filtros">
+    <div class="segm" role="group" aria-label="Tipo de vídeo">
+      <button type="button" data-tipo="todo" aria-pressed="true">Todo</button>
+      <button type="button" data-tipo="short" aria-pressed="false">Shorts</button>
+      <button type="button" data-tipo="video" aria-pressed="false">Vídeos</button>
+    </div>
+    <label class="campo campo-orden">
+      <span class="vh">Ordenar por</span>
+      <select id="orden">
+        <option value="nuevos">Más nuevos</option>
+        <option value="vistos">Más vistos</option>
+        <option value="likes">Más likes</option>
+        <option value="antiguos">Más antiguos</option>
+      </select>
+    </label>
+    <label class="campo campo-buscar">
+      <span class="vh">Buscar</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <input id="buscar" type="search" placeholder="Busca un vídeo: Ronaldo, profe, Brawl…" autocomplete="off">
+    </label>
+    <div class="chips" id="chips" role="group" aria-label="Categorías"></div>
+  </div>
+
+  <div class="rejilla" id="rejilla" aria-live="polite"></div>
+  <div class="vacio" id="vacio" hidden>
+    <p>No hay ningún vídeo con esa búsqueda.</p>
+    <button type="button" class="btn" id="limpiar">Quitar filtros</button>
+  </div>
+  <div class="mas"><button type="button" class="btn" id="cargar-mas" hidden>Cargar más vídeos</button></div>
+</section>
+
+<!-- ============ SOBRE HÉCTOR ============ -->
+<section class="banda banda-hector" id="hector">
+  <div class="carta">
+    <div class="carta-retrato">
+      <svg viewBox="0 0 200 220" aria-hidden="true"><use href="#pingu-mini"/></svg>
+      <span class="carta-rareza">Legendario</span>
+    </div>
+    <div class="carta-info">
+      <h2>Héctor</h2>
+      <p class="carta-rol">Creador de contenido · Fundador de los pingüinitos</p>
+      <p>Empezó con <em>«MI PRIMER VIDEO»</em> y ya lleva más de cien. Hace memes del cole, edits de sus futbolistas favoritos y de anime, y le da caña a Brawl Stars. Si sale un trend nuevo, él ya lo ha subido.</p>
+      <ul class="stats">
+        <li><span>Memes</span><b style="--v:99%"></b><em>99</em></li>
+        <li><span>Edits</span><b style="--v:95%"></b><em>95</em></li>
+        <li><span>Brawl Stars</span><b style="--v:90%"></b><em>90</em></li>
+        <li><span>Aura</span><b style="--v:100%"></b><em>∞</em></li>
+      </ul>
+      <a class="btn" data-canal target="_blank" rel="noopener">Suscríbete y únete a los pingüinitos</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ============ PIE + SORPRESA ============ -->
+<footer class="pie">
+  <div class="peligro">
+    <p>Pase lo que pase…</p>
+    <button type="button" class="btn-prohibido" id="no-pulsar">NO PULSAR</button>
+  </div>
+  <p class="pie-txt">Web oficial de SANGAER · <span id="actualizado">Los vídeos se actualizan solos cada pocas horas</span></p>
+  <p class="pie-txt pie-pista">Pista para valientes: ↑ ↑ ↓ ↓ ← → ← → B A</p>
+</footer>
+
+<!-- Reproductor -->
+<dialog class="visor" id="visor" aria-label="Reproductor de vídeo">
+  <div class="visor-caja">
+    <button type="button" class="visor-x" id="visor-cerrar" aria-label="Cerrar">✕</button>
+    <div class="visor-marco" id="visor-marco"></div>
+    <div class="visor-pie">
+      <button type="button" class="visor-nav" id="visor-ant" aria-label="Vídeo anterior">‹</button>
+      <div class="visor-txt"><p id="visor-titulo"></p><a id="visor-yt" target="_blank" rel="noopener">Abrir en YouTube</a></div>
+      <button type="button" class="visor-nav" id="visor-sig" aria-label="Vídeo siguiente">›</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Mensaje sorpresa -->
+<dialog class="sorpresa" id="sorpresa">
+  <svg viewBox="0 0 200 220" aria-hidden="true"><use href="#pingu-mini"/></svg>
+  <h2 id="sorpresa-titulo">¡Te dije que no lo pulsaras!</h2>
+  <p id="sorpresa-msg"></p>
+  <button type="button" class="btn" id="sorpresa-cerrar">Vale, vale 🐧</button>
+</dialog>
+
+<canvas id="confeti" aria-hidden="true"></canvas>
+
+<!-- Pingüino reutilizable -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pingu-mini" viewBox="0 0 200 220">
+    <path d="M100 36c-46 0-66 44-66 96 0 46 26 74 66 74s66-28 66-74c0-52-20-96-66-96z" fill="#1B1038" stroke="#1B1038" stroke-width="6"/>
+    <path d="M100 82c-30 0-42 30-42 64 0 32 16 52 42 52s42-20 42-52c0-34-12-64-42-64z" fill="#fff"/>
+    <path d="M50 66c4-34 28-50 50-50s46 16 50 50c-30-10-70-10-100 0z" fill="#FF8A1F" stroke="#1B1038" stroke-width="6" stroke-linejoin="round"/>
+    <rect x="44" y="58" width="112" height="18" rx="9" fill="#FFD23F" stroke="#1B1038" stroke-width="6"/>
+    <circle cx="100" cy="12" r="11" fill="#FFD23F" stroke="#1B1038" stroke-width="5"/>
+    <ellipse cx="80" cy="98" rx="13" ry="15" fill="#fff"/><ellipse cx="120" cy="98" rx="13" ry="15" fill="#fff"/>
+    <circle cx="83" cy="101" r="7" fill="#1B1038"/><circle cx="117" cy="101" r="7" fill="#1B1038"/>
+    <circle cx="85" cy="98" r="2.4" fill="#fff"/><circle cx="119" cy="98" r="2.4" fill="#fff"/>
+    <path d="M86 116h28l-14 16z" fill="#FF8A1F" stroke="#1B1038" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="66" cy="122" rx="8" ry="5" fill="#FF4FA3" opacity=".55"/><ellipse cx="134" cy="122" rx="8" ry="5" fill="#FF4FA3" opacity=".55"/>
+  </symbol>
+</svg>
+
+<script src="app.js"></script>
+</body>
+</html>
