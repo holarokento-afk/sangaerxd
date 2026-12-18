@@ -132,10 +132,18 @@ function mover(e, dist, decidir, alEntrar) {
 }
 
 function decidirJugador(e) {
-  for (let k = teclas.length - 1; k >= 0; k--) {
-    const d = teclas[k], [dx, dy] = DIRS[d];
-    if (libre(e.x + dx, e.y + dy, true)) return d;
+  const ok = (d) => { const [dx, dy] = DIRS[d]; return libre(e.x + dx, e.y + dy, true); };
+  const quiere = teclas[teclas.length - 1];
+  // Giro anticipado: si vas lanzado y pides un giro (o inclinas el joystick hacia él), gira en el primer cruce
+  if (e.dir) {
+    for (let k = teclas.length - 1; k >= 0; k--) {
+      const d = teclas[k];
+      if (d !== e.dir && d !== OPUESTA[e.dir] && ok(d)) return d;
+    }
   }
+  for (let k = teclas.length - 1; k >= 0; k--) if (ok(teclas[k])) return teclas[k];
+  // Si el giro todavía no cabe, sigue recto hasta el siguiente cruce
+  if (e.dir && quiere !== OPUESTA[e.dir] && ok(e.dir)) return e.dir;
   return null;
 }
 
