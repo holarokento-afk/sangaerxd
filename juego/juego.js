@@ -758,15 +758,41 @@ addEventListener("keyup", (e) => TECLAS[e.key] && soltar(TECLAS[e.key]));
 addEventListener("blur", () => { teclas.length = 0; if (estado === "jugando") alternarPausa(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "jugando") alternarPausa(); });
 
-// Cruceta táctil: mantener pulsado = moverse
-document.querySelectorAll(".cruceta button").forEach((b) => {
-  const d = b.dataset.dir;
-  const on = (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add("pulsado"); if (jugable()) pulsar(d); };
-  const off = () => { b.classList.remove("pulsado"); soltar(d); };
-  b.addEventListener("pointerdown", on);
-  b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off); b.addEventListener("lostpointercapture", off);
-  b.addEventListener("contextmenu", (e) => e.preventDefault());
-});
+// Joystick táctil: una bola que se arrastra dentro de un círculo.
+// Gana el eje más inclinado (arriba/abajo/izquierda/derecha); mantenerlo inclinado = seguir andando.
+(() => {
+  const joy = $("#joystick"), bola = $("#joy-bola");
+  if (!joy) return;
+  let dedo = null, dir = null;
+  const marca = (d) => joy.querySelectorAll(".joy-marca").forEach((m) => m.classList.toggle("activa", !!d && m.classList.contains("joy-" + d)));
+  const ponerDir = (d) => {
+    if (d === dir) return;
+    if (dir) soltar(dir);
+    dir = d && jugable() ? d : null;
+    if (dir) { pulsar(dir); navigator.vibrate?.(8); }
+    marca(dir);
+  };
+  const mover = (e) => {
+    const r = joy.getBoundingClientRect(), radio = (r.width - bola.offsetWidth) / 2;
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const dist = Math.hypot(dx, dy);
+    if (dist > radio) { dx *= radio / dist; dy *= radio / dist; }
+    bola.style.setProperty("--x", dx + "px"); bola.style.setProperty("--y", dy + "px");
+    if (dist < radio * 0.3) return ponerDir(null); // zona muerta del centro
+    ponerDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "derecha" : "izquierda") : (dy > 0 ? "abajo" : "arriba"));
+  };
+  const soltarJoy = () => {
+    dedo = null; joy.classList.remove("activo");
+    bola.style.setProperty("--x", "0px"); bola.style.setProperty("--y", "0px");
+    ponerDir(null);
+  };
+  joy.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); dedo = e.pointerId; joy.setPointerCapture?.(e.pointerId); joy.classList.add("activo"); mover(e);
+  });
+  joy.addEventListener("pointermove", (e) => { if (e.pointerId === dedo) mover(e); });
+  joy.addEventListener("pointerup", soltarJoy); joy.addEventListener("pointercancel", soltarJoy); joy.addEventListener("lostpointercapture", soltarJoy);
+  joy.addEventListener("contextmenu", (e) => e.preventDefault());
+})();
 // Arrastrar el dedo sobre el tablero = joystick
 let toque = null;
 lienzo.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") { toque = { x: e.clientX, y: e.clientY, d: null }; lienzo.setPointerCapture(e.pointerId); } });
