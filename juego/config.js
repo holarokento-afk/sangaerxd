@@ -51,6 +51,7 @@ const AJUSTES = {
     { icono: "😏", texto: "RIZZ", rareza: "epico" },
     { icono: "🔥", texto: "ON FIRE", rareza: "epico" },
     { icono: "👑", texto: "REY", rareza: "epico" },
+    { icono: "😩", texto: "FAAH", rareza: "epico", especial: true }, // sale en una caja en cada nivel, con efecto especial
     { icono: "", texto: "XD", rareza: "legendario" },
   ],
   puntosMeme: { comun: 100, raro: 250, epico: 500, legendario: 1000 },
