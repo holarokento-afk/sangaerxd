@@ -64,6 +64,8 @@ const AJUSTES = {
   // --- Velocidades (casillas por segundo) ---
   velocidadPinguino: 4.6,
   velocidadEnemigoBase: 2.4,
+  relojDesdeNivel: 3,         // desde este nivel, una caja tiene el reloj que congela el tiempo
+  segundosCongelado: 5,       // cuánto dura el tiempo congelado
   subidaPorNivel: 0.18,       // cuánto más rápidos van los enemigos en cada nivel
   velocidadEnemigoMax: 4.3,
 
