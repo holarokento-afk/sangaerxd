@@ -40,7 +40,7 @@ let estado = "titulo";      // titulo | jugando | pausa | muerto | nivelOK | fin
 let nivel = 1, puntos = 0, vidas = A.vidas, record = leerRecord();
 let huellas, bloques, jugador, enemigos, tieneLlave, tieneHuevo, tieneBola, puertaAbierta;
 let tiempo = 0, temporizador = 0, invulnerable = 0, particulas = [], textos = [], sacudida = 0;
-let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0;
+let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0;
 const teclas = []; // direcciones pulsadas, la última manda
 
 const glaciar = () => Math.ceil(nivel / A.nivelesPorGlaciar);
@@ -66,6 +66,9 @@ function prepararNivel() {
   bolsa.length = BLOQUES.length;
   barajar(bolsa);
   bloques = BLOQUES.map((b, n) => ({ ...b, dentro: bolsa[n], abierto: false, anim: 0, rompe: 0, meme: bolsa[n] === "meme" ? memeAlAzar() : null }));
+  // En cada nivel, una de las cajas de meme es el FAAH especial
+  const especial = A.memes.find((m) => m.especial), cajas = bloques.filter((b) => b.dentro === "meme");
+  if (especial && cajas.length) cajas[Math.floor(Math.random() * cajas.length)].meme = especial;
   tieneLlave = tieneHuevo = tieneBola = puertaAbierta = false;
   particulas = []; textos = []; voladores = []; caminoPuerta = []; aviso = 0;
   colocarPersonajes(true);
@@ -73,7 +76,7 @@ function prepararNivel() {
 
 function memeAlAzar() {
   // Elige un meme del banco según la probabilidad de su rareza
-  const peso = (m) => A.probMeme[m.rareza] || 1;
+  const peso = (m) => (m.especial ? 0 : A.probMeme[m.rareza] || 1);
   let r = Math.random() * A.memes.reduce((s, m) => s + peso(m), 0);
   for (const m of A.memes) { r -= peso(m); if (r <= 0) return m; }
   return A.memes[0];
@@ -211,6 +214,12 @@ function abrirBloque(b) {
       if (m.rareza === "legendario") {
         despues(Sonido.llave); destello = Math.max(destello, 0.4); sacudida = Math.max(sacudida, 0.3);
         chispas(cx, cy, C.amarillo, 40); confeti(cx, cy, 40); mostrarAviso("¡MEME LEGENDARIO!", `${m.texto} · +${pts.toLocaleString("es-ES")} puntos`, 1.8);
+      } else if (m.especial) {
+        // FAAH: grito, ondas moradas, pantalla morada, temblor y confeti
+        despues(Sonido.faah); destelloMorado = 0.55; sacudida = Math.max(sacudida, 0.6);
+        for (let k = 0; k < 3; k++) ondas.push({ x: cx, y: cy, r: 0, retraso: k * 0.15 });
+        chispas(cx, cy, "#B15CFF", 50); confeti(cx, cy, 40);
+        mostrarAviso("¡FAAAAH!", `Meme épico · +${pts.toLocaleString("es-ES")} puntos`, 1.8);
       } else if (m.rareza === "epico") { despues(Sonido.objeto); chispas(cx, cy, "#B15CFF", 24); }
       else despues(Sonido.pez);
       break;
@@ -336,7 +345,9 @@ function bucle(ahora) {
 
 function actualizar(dt) {
   tiempo += dt;
-  sacudida = Math.max(0, sacudida - dt); destello = Math.max(0, destello - dt * 1.4);
+  sacudida = Math.max(0, sacudida - dt); destello = Math.max(0, destello - dt * 1.4); destelloMorado = Math.max(0, destelloMorado - dt * 0.9);
+  for (const o of ondas) { if (o.retraso > 0) o.retraso -= dt; else o.r += dt * 9; }
+  ondas = ondas.filter((o) => o.r < 9);
   particulas = particulas.filter((p) => (p.vida -= dt) > 0);
   particulas.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * (p.g ?? 1) * dt; if (p.vr) p.rot += p.vr * dt; });
   voladores = voladores.filter((v) => {
@@ -448,6 +459,13 @@ function dibujar() {
   ctx.globalAlpha = 1;
   ctx.restore();
   if (destello > 0) { ctx.fillStyle = `rgba(255,236,160,${destello})`; ctx.fillRect(0, 0, lienzo.width, lienzo.height); }
+  if (destelloMorado > 0) { ctx.fillStyle = `rgba(177,92,255,${destelloMorado})`; ctx.fillRect(0, 0, lienzo.width, lienzo.height); }
+  for (const o of ondas) {
+    if (o.retraso > 0) continue;
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - o.r / 9); ctx.strokeStyle = "#D29BFF"; ctx.lineWidth = T * 0.25;
+    ctx.shadowColor = "#B15CFF"; ctx.shadowBlur = T * 0.6;
+    ctx.beginPath(); ctx.arc(px(o.x), py(o.y), o.r * T, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
 }
 
 function dibujarMuro() {
