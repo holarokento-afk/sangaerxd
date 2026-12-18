@@ -52,6 +52,12 @@ const Sonido = (() => {
       [392, 523, 659, 784, 1047, 1319, 1568].forEach((f, k) => nota(f, 0.18, "square", 0.12, k * 0.07));
       [523, 659, 784].forEach((f) => nota(f, 0.6, "triangle", 0.12, 0.5));
     },
+    congelar() {
+      // "Tiempo congelado": campanitas que bajan y un zumbido helado
+      [2637, 2349, 2093, 1760, 1568, 1319, 1175, 1047].forEach((f, k) => nota(f, 0.25, "triangle", 0.1, k * 0.05));
+      nota(330, 0.9, "sine", 0.12, 0.1, 0.5); ruido(0.4, 0.06, 0.05);
+    },
+    descongelar() { [1047, 1319, 1568].forEach((f, k) => nota(f, 0.12, "square", 0.08, k * 0.06)); },
     faah() {
       // "FAAAH": un grito que baja de tono con vibrato, filtrado para que suene a voz
       if (!ac || !activo) return;
