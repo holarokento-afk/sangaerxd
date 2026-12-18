@@ -239,8 +239,8 @@ function abrirBloque(b) {
       break;
     case "enemigo": {
       const sitio = b.borde.slice().sort((p, q) => dist2(q, jugador) - dist2(p, jugador))[0];
-      enemigos.push(crearEnemigo("lobito", sitio, 0.6));
-      texto(cx, cy, "¡UN LOBITO!", C.rosa); Sonido.alarma(); sacudida = 0.35;
+      enemigos.push(crearEnemigo("yeti", sitio, 0.6));
+      texto(cx, cy, "¡UN MINI YETI!", C.rosa); Sonido.alarma(); sacudida = 0.35;
       break;
     }
     default: despues(Sonido.vacio);
