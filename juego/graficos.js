@@ -247,6 +247,28 @@ const Iconos = {
     elipse(ctx, -0.08 * t, -0.15 * t, 0.05 * t, 0.08 * t, -0.3); ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fill();
     ctx.restore();
   },
+  reloj(ctx, t, tiempo) {
+    // Reloj de hielo que congela el tiempo
+    const r = 0.3 * t;
+    ctx.save(); ctx.rotate(Math.sin(tiempo * 3) * 0.08);
+    ctx.shadowColor = "#8FE6FF"; ctx.shadowBlur = t * (0.3 + 0.15 * Math.sin(tiempo * 5));
+    ctx.beginPath(); ctx.roundRect(-r * 0.22, -r * 1.32, r * 0.44, r * 0.26, r * 0.08); trazo(ctx, t, "#BFF3FF");
+    ctx.beginPath(); ctx.roundRect(-r * 0.1, -r * 1.12, r * 0.2, r * 0.2, 2); trazo(ctx, t, "#BFF3FF");
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); trazo(ctx, t, "#BFF3FF"); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2); ctx.fillStyle = "#F2FCFF"; ctx.fill();
+    ctx.strokeStyle = TINTA; ctx.lineCap = "round";
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, l = k % 3 ? 0.66 : 0.58; ctx.lineWidth = Math.max(1, t * (k % 3 ? 0.012 : 0.025)); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * l, Math.sin(a) * r * l); ctx.lineTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74); ctx.stroke(); }
+    const ag = tiempo * 2; ctx.lineWidth = Math.max(1.5, t * 0.035);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ag - Math.PI / 2) * r * 0.55, Math.sin(ag - Math.PI / 2) * r * 0.55); ctx.stroke();
+    ctx.strokeStyle = "#3B8BFF"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ag / 12 - Math.PI / 2) * r * 0.38, Math.sin(ag / 12 - Math.PI / 2) * r * 0.38); ctx.stroke();
+    elipse(ctx, 0, 0, r * 0.07, r * 0.07); ctx.fillStyle = TINTA; ctx.fill();
+    // escarcha
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    for (const [x, y, s] of [[-0.75, -0.55, 0.12], [0.8, 0.4, 0.1], [0.55, -0.85, 0.08]]) {
+      ctx.save(); ctx.translate(x * r, y * r); ctx.rotate(tiempo * 2); ctx.fillRect(-s * r, -s * r * 0.2, s * r * 2, s * r * 0.4); ctx.fillRect(-s * r * 0.2, -s * r, s * r * 0.4, s * r * 2); ctx.restore();
+    }
+    ctx.restore();
+  },
   bolaNieve(ctx, t, tiempo) {
     // Bola de nieve con relieve, escarcha y copos girando alrededor
     const r = 0.31 * t;
