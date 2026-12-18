@@ -139,6 +139,12 @@ function pegatinaMeme(ctx, m, w, h, tiempo) {
   // Pegatina de meme centrada en (0,0), de tamaño w x h
   const c = RAREZA[m.rareza] || RAREZA.comun;
   ctx.save(); ctx.rotate(Math.sin(tiempo * 2.4 + m.texto.length) * 0.06);
+  if (m.especial) { // FAAH: late y tiene rayos morados detrás
+    const lat = 1 + 0.08 * Math.sin(tiempo * 9); ctx.scale(lat, lat);
+    ctx.save(); ctx.rotate(-tiempo * 1.5); ctx.fillStyle = "rgba(177,92,255,.5)";
+    for (let k = 0; k < 8; k++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w * 0.72, -w * 0.1); ctx.lineTo(w * 0.72, w * 0.1); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
   if (m.rareza === "legendario") {
     // rayos girando detrás
     ctx.save(); ctx.rotate(tiempo * 1.2); ctx.fillStyle = "rgba(255,210,63,.45)";
