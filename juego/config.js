@@ -79,7 +79,7 @@ const AJUSTES = {
     morsacho:  { nombre: "Morsacho",      desdeNivel: 1, persigue: 0.55, velocidad: 0.95, listo: false },
     kraken:    { nombre: "Kraken Jr.",    desdeNivel: 2, persigue: 0.45, velocidad: 1.0,  listo: false, turbo: 1.4 },
     ninja:     { nombre: "Foca Ninja",    desdeNivel: 3, persigue: 0.85, velocidad: 1.05, listo: true },
-    lobito:    { nombre: "Lobito Blanco", desdeNivel: 1, persigue: 0.7,  velocidad: 1.1,  listo: false, soloCaja: true },
+    yeti:      { nombre: "Mini Yeti",     desdeNivel: 1, persigue: 0.7,  velocidad: 1.1,  listo: false, soloCaja: true },
   },
 
   // --- Mundos: cada nivel tiene sus colores (van rotando: 1º, 2º, 3º... y vuelta a empezar) ---
