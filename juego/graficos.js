@@ -76,34 +76,35 @@ const Personajes = {
     ctx.restore();
   },
 
-  // ---------- Lobito Blanco: lobezno de las nieves con bufanda azul (sale de las cajas) ----------
-  lobito(ctx, t, mira = "abajo", paso = 0) {
+  // ---------- Mini Yeti: bolita de pelo de las nieves con cuernitos (sale de las cajas) ----------
+  yeti(ctx, t, mira = "abajo", paso = 0) {
     const m = MIRADA[mira] || [0, 1], b = Math.abs(Math.sin(paso)) * 0.05;
     ctx.save(); ctx.translate(0, -b * t);
-    // cola
-    ctx.beginPath(); ctx.ellipse(-0.36 * t, 0.22 * t, 0.2 * t, 0.09 * t, -0.8 + Math.sin(paso * 2) * 0.3, 0, Math.PI * 2); trazo(ctx, t, "#EEF4FF");
-    // patas
-    for (const s of [-1, 1]) { elipse(ctx, s * 0.18 * t, 0.42 * t, 0.1 * t, 0.07 * t); trazo(ctx, t, "#DCE6F5"); }
-    // cuerpo y cabeza
-    elipse(ctx, 0, 0.18 * t, 0.32 * t, 0.26 * t); trazo(ctx, t, "#F4F8FF");
-    // orejas
+    // pies y brazos
     for (const s of [-1, 1]) {
-      ctx.beginPath(); ctx.moveTo(s * 0.12 * t, -0.3 * t); ctx.lineTo(s * 0.3 * t, -0.55 * t); ctx.lineTo(s * 0.34 * t, -0.22 * t); ctx.closePath(); trazo(ctx, t, "#F4F8FF");
-      ctx.beginPath(); ctx.moveTo(s * 0.19 * t, -0.3 * t); ctx.lineTo(s * 0.28 * t, -0.45 * t); ctx.lineTo(s * 0.3 * t, -0.28 * t); ctx.closePath(); ctx.fillStyle = "#FFB3C7"; ctx.fill();
+      elipse(ctx, s * 0.17 * t, 0.43 * t, 0.12 * t, 0.07 * t); trazo(ctx, t, "#8FA9C9");
+      elipse(ctx, s * 0.42 * t, (0.12 + Math.sin(paso + s) * 0.05) * t, 0.1 * t, 0.17 * t, s * 0.4); trazo(ctx, t, "#E9F2FF");
     }
-    elipse(ctx, 0, -0.12 * t, 0.34 * t, 0.3 * t); trazo(ctx, t, "#F4F8FF");
-    // bufanda
-    ctx.beginPath(); ctx.roundRect(-0.26 * t, 0.06 * t, 0.52 * t, 0.11 * t, 0.05 * t); trazo(ctx, t, "#3B8BFF");
-    ctx.beginPath(); ctx.roundRect(0.08 * t, 0.12 * t, 0.1 * t, 0.2 * t, 0.04 * t); trazo(ctx, t, "#3B8BFF");
+    // cuernitos
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(s * 0.1 * t, -0.34 * t); ctx.quadraticCurveTo(s * 0.3 * t, -0.4 * t, s * 0.32 * t, -0.54 * t); ctx.quadraticCurveTo(s * 0.34 * t, -0.36 * t, s * 0.26 * t, -0.3 * t); ctx.closePath(); trazo(ctx, t, "#FFD98A");
+    }
+    // cuerpo peludo (borde con picos)
+    ctx.beginPath();
+    for (let k = 0; k <= 24; k++) {
+      const a = (k / 24) * Math.PI * 2, r = (k % 2 ? 0.4 : 0.45) * t;
+      ctx.lineTo(Math.cos(a) * r, 0.02 * t + Math.sin(a) * r * 1.02);
+    }
+    ctx.closePath(); trazo(ctx, t, "#E9F2FF");
     if (mira !== "arriba") {
-      ojos(ctx, t, m[0], m, 0.075, 0.09, 0.14, -0.16, 1);
-      // morro
-      elipse(ctx, m[0] * 0.04 * t, -0.01 * t, 0.15 * t, 0.1 * t); trazo(ctx, t, "#FFFFFF");
-      elipse(ctx, m[0] * 0.05 * t, -0.05 * t, 0.06 * t, 0.04 * t); ctx.fillStyle = TINTA; ctx.fill();
-      ctx.beginPath(); ctx.moveTo((m[0] * 0.05 - 0.05) * t, 0.03 * t); ctx.quadraticCurveTo(m[0] * 0.05 * t, 0.07 * t, (m[0] * 0.05 + 0.05) * t, 0.03 * t);
-      ctx.lineWidth = t * 0.035; ctx.strokeStyle = TINTA; ctx.stroke();
-      // colmillitos
-      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo((m[0] * 0.05 + s * 0.035) * t, 0.04 * t); ctx.lineTo((m[0] * 0.05 + s * 0.02) * t, 0.08 * t); ctx.lineTo((m[0] * 0.05 + s * 0.05) * t, 0.045 * t); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill(); }
+      // cara azul
+      elipse(ctx, m[0] * 0.04 * t, -0.04 * t, 0.27 * t, 0.24 * t); trazo(ctx, t, "#7FB2FF");
+      ojos(ctx, t, m[0], m, 0.07, 0.085, 0.11, -0.1, 1);
+      // bocaza con dientes
+      ctx.beginPath(); ctx.ellipse(m[0] * 0.04 * t, 0.08 * t, 0.14 * t, 0.07 * t, 0, 0, Math.PI); ctx.closePath(); trazo(ctx, t, "#5A1F3A");
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo((m[0] * 0.04 + s * 0.09) * t, 0.08 * t); ctx.lineTo((m[0] * 0.04 + s * 0.06) * t, 0.13 * t); ctx.lineTo((m[0] * 0.04 + s * 0.03) * t, 0.08 * t); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill(); }
+    } else {
+      for (const [x, y] of [[-0.15, -0.05], [0.12, 0.1], [0, -0.2]]) { elipse(ctx, x * t, y * t, 0.05 * t, 0.03 * t); ctx.fillStyle = "#C9D9F0"; ctx.fill(); }
     }
     ctx.restore();
   },
