@@ -52,6 +52,17 @@ const Sonido = (() => {
       [392, 523, 659, 784, 1047, 1319, 1568].forEach((f, k) => nota(f, 0.18, "square", 0.12, k * 0.07));
       [523, 659, 784].forEach((f) => nota(f, 0.6, "triangle", 0.12, 0.5));
     },
+    faah() {
+      // "FAAAH": un grito que baja de tono con vibrato, filtrado para que suene a voz
+      if (!ac || !activo) return;
+      const t0 = ac.currentTime, o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(420, t0); o.frequency.linearRampToValueAtTime(470, t0 + 0.15); o.frequency.exponentialRampToValueAtTime(150, t0 + 1.1);
+      lfo.frequency.value = 6; lg.gain.value = 14; lfo.connect(lg); lg.connect(o.frequency);
+      f.type = "bandpass"; f.frequency.setValueAtTime(1100, t0); f.frequency.exponentialRampToValueAtTime(600, t0 + 1.1); f.Q.value = 2.5;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.45, t0 + 0.06); g.gain.setValueAtTime(0.45, t0 + 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15);
+      o.connect(f); f.connect(g); g.connect(maestro); o.start(t0); lfo.start(t0); o.stop(t0 + 1.2); lfo.stop(t0 + 1.2);
+      ruido(0.12, 0.12);
+    },
     golpe() { ruido(0.18, 0.3); nota(180, 0.25, "square", 0.2, 0, 0.3); },
     muerte() { nota(660, 0.6, "square", 0.18, 0, 0.15); ruido(0.3, 0.2, 0.05); },
     nivel() {
