@@ -66,9 +66,9 @@ function prepararNivel() {
   bolsa.length = BLOQUES.length;
   barajar(bolsa);
   bloques = BLOQUES.map((b, n) => ({ ...b, dentro: bolsa[n], abierto: false, anim: 0, rompe: 0, meme: bolsa[n] === "meme" ? memeAlAzar() : null }));
-  // En cada nivel, una de las cajas de meme es el FAAH especial
-  const especial = A.memes.find((m) => m.especial), cajas = bloques.filter((b) => b.dentro === "meme");
-  if (especial && cajas.length) cajas[Math.floor(Math.random() * cajas.length)].meme = especial;
+  // Los memes marcados con "siempre" se turnan: un nivel sale FAAH, el siguiente SIX SEVEN, y así
+  const fijos = A.memes.filter((m) => m.siempre).sort((a, b) => !!b.especial - !!a.especial), cajas = bloques.filter((b) => b.dentro === "meme");
+  if (fijos.length && cajas.length) cajas[Math.floor(Math.random() * cajas.length)].meme = fijos[(nivel - 1) % fijos.length];
   tieneLlave = tieneHuevo = tieneBola = puertaAbierta = false;
   particulas = []; textos = []; voladores = []; caminoPuerta = []; aviso = 0;
   colocarPersonajes(true);
@@ -76,7 +76,7 @@ function prepararNivel() {
 
 function memeAlAzar() {
   // Elige un meme del banco según la probabilidad de su rareza
-  const peso = (m) => (m.especial ? 0 : A.probMeme[m.rareza] || 1);
+  const peso = (m) => (m.siempre ? 0 : A.probMeme[m.rareza] || 1);
   let r = Math.random() * A.memes.reduce((s, m) => s + peso(m), 0);
   for (const m of A.memes) { r -= peso(m); if (r <= 0) return m; }
   return A.memes[0];
