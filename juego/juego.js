@@ -40,7 +40,7 @@ let estado = "titulo";      // titulo | jugando | pausa | muerto | nivelOK | fin
 let nivel = 1, puntos = 0, vidas = A.vidas, record = leerRecord();
 let huellas, bloques, jugador, enemigos, tieneLlave, tieneHuevo, tieneBola, puertaAbierta;
 let tiempo = 0, temporizador = 0, invulnerable = 0, particulas = [], textos = [], sacudida = 0;
-let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0;
+let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0, congelado = 0;
 const teclas = []; // direcciones pulsadas, la última manda
 
 const glaciar = () => Math.ceil(nivel / A.nivelesPorGlaciar);
@@ -69,6 +69,9 @@ function prepararNivel() {
   // Los memes marcados con "siempre" se turnan: un nivel sale FAAH, el siguiente SIX SEVEN, y así
   const fijos = A.memes.filter((m) => m.siempre).sort((a, b) => !!b.especial - !!a.especial), cajas = bloques.filter((b) => b.dentro === "meme");
   if (fijos.length && cajas.length) cajas[Math.floor(Math.random() * cajas.length)].meme = fijos[(nivel - 1) % fijos.length];
+  // Desde el nivel 3, una caja vacía guarda el reloj que congela el tiempo
+  if (nivel >= A.relojDesdeNivel) { const v = bloques.filter((b) => b.dentro === "vacio"); if (v.length) v[Math.floor(Math.random() * v.length)].dentro = "reloj"; }
+  congelado = 0;
   tieneLlave = tieneHuevo = tieneBola = puertaAbierta = false;
   particulas = []; textos = []; voladores = []; caminoPuerta = []; aviso = 0;
   colocarPersonajes(true);
@@ -233,6 +236,12 @@ function abrirBloque(b) {
       destello = Math.max(destello, 0.45); sacudida = Math.max(sacudida, 0.3); chispas(cx, cy, C.amarillo, 50); confeti(cx, cy, 50);
       if (!tieneLlave) mostrarAviso("¡LOGO SANGAER!", "Ahora busca la llave", 1.8);
       break;
+    case "reloj":
+      congelado = A.segundosCongelado; despues(Sonido.congelar);
+      destello = Math.max(destello, 0.35); chispas(cx, cy, "#8FE6FF", 40);
+      for (let k = 0; k < 2; k++) ondas.push({ x: cx, y: cy, r: 0, retraso: k * 0.15, color: "#BFF3FF", sombra: "#3BE0FF" });
+      mostrarAviso("¡TIEMPO CONGELADO!", `Los bichos no te pueden tocar durante ${A.segundosCongelado} segundos`, 2.2);
+      break;
     case "bolaNieve":
       tieneBola = true; texto(cx, cy, "¡BOLA DE NIEVE!", C.hieloClaro); despues(Sonido.objeto); volar("bolaNieve", cx, cy);
       chispas(cx, cy, "#BFF3FF", 30); mostrarAviso("¡PROTEGIDO!", "Choca con un bicho para congelarlo", 2.2);
@@ -298,7 +307,7 @@ function chispas(x, y, color, n) {
 }
 
 function choques() {
-  if (invulnerable > 0) return;
+  if (invulnerable > 0 || congelado > 0) return;
   const [jx, jy] = posicion(jugador);
   for (let k = enemigos.length - 1; k >= 0; k--) {
     const e = enemigos[k];
@@ -348,6 +357,7 @@ function bucle(ahora) {
 
 function actualizar(dt) {
   tiempo += dt;
+  if (congelado > 0 && estado === "jugando" && (congelado -= dt) <= 0) { congelado = 0; Sonido.descongelar(); texto(jugador.x, jugador.y - 0.6, "¡SE ACABÓ!", C.hieloClaro); }
   sacudida = Math.max(0, sacudida - dt); destello = Math.max(0, destello - dt * 1.4); destelloMorado = Math.max(0, destelloMorado - dt * 0.9);
   for (const o of ondas) { if (o.retraso > 0) o.retraso -= dt; else o.r += dt * 9; }
   ondas = ondas.filter((o) => o.r < 9);
@@ -399,6 +409,7 @@ function actualizar(dt) {
   for (const e of enemigos) {
     if (e.espera > 0) { e.espera -= dt; e.aparece = 1 - Math.max(0, e.espera); continue; }
     e.aparece = 1;
+    if (congelado > 0) continue; // tiempo congelado: no se mueven
     const cfg = A.enemigos[e.tipo];
     let vel = v * cfg.velocidad;
     if (cfg.turbo && e.dir && e.prog > 0) vel *= (e.recto ? cfg.turbo : 1);
@@ -462,11 +473,18 @@ function dibujar() {
   ctx.globalAlpha = 1;
   ctx.restore();
   if (destello > 0) { ctx.fillStyle = `rgba(255,236,160,${destello})`; ctx.fillRect(0, 0, lienzo.width, lienzo.height); }
+  if (congelado > 0) {
+    ctx.fillStyle = "rgba(143,230,255,.12)"; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    // cuenta atrás en la franja de arriba
+    ctx.save(); const fs = Math.round(T * 0.7); ctx.font = `${fs}px "Lilita One", sans-serif`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    const txt = `⏱ ${Math.ceil(congelado)}`, xx = OX + W * T - T * 0.3, yy = OY + T * 0.45;
+    ctx.lineWidth = fs * 0.2; ctx.strokeStyle = C.tinta; ctx.strokeText(txt, xx, yy); ctx.fillStyle = "#BFF3FF"; ctx.fillText(txt, xx, yy); ctx.restore();
+  }
   if (destelloMorado > 0) { ctx.fillStyle = `rgba(177,92,255,${destelloMorado})`; ctx.fillRect(0, 0, lienzo.width, lienzo.height); }
   for (const o of ondas) {
     if (o.retraso > 0) continue;
-    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - o.r / 9); ctx.strokeStyle = "#D29BFF"; ctx.lineWidth = T * 0.25;
-    ctx.shadowColor = "#B15CFF"; ctx.shadowBlur = T * 0.6;
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - o.r / 9); ctx.strokeStyle = o.color || "#D29BFF"; ctx.lineWidth = T * 0.25;
+    ctx.shadowColor = o.sombra || "#B15CFF"; ctx.shadowBlur = T * 0.6;
     ctx.beginPath(); ctx.arc(px(o.x), py(o.y), o.r * T, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   }
 }
@@ -720,7 +738,13 @@ function dibujarEnemigo(e) {
   const [x, y] = posicion(e);
   ctx.save(); ctx.translate(px(x), py(y) - T * 0.08);
   if (e.espera > 0) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(tiempo * 14); ctx.scale(e.aparece, e.aparece); }
-  Personajes[e.tipo](ctx, T * 1.3, e.mira, e.paso);
+  if (congelado > 0) ctx.globalAlpha = congelado < 1.5 && Math.floor(tiempo * 8) % 2 ? 0.75 : 0.35; // transparentes; parpadean al final
+  Personajes[e.tipo](ctx, T * 1.3, e.mira, 0);
+  if (congelado > 0) { // escarcha encima
+    ctx.globalAlpha = 0.9; ctx.strokeStyle = "#BFF3FF"; ctx.lineWidth = Math.max(1.5, T * 0.06); ctx.lineCap = "round";
+    const s = T * 0.18; ctx.translate(0, -T * 0.62); ctx.rotate(tiempo);
+    ctx.beginPath(); for (let j = 0; j < 3; j++) { const b = j * Math.PI / 3; ctx.moveTo(-Math.cos(b) * s, -Math.sin(b) * s); ctx.lineTo(Math.cos(b) * s, Math.sin(b) * s); } ctx.stroke();
+  }
   ctx.restore();
 }
 
