@@ -45,13 +45,13 @@ const AJUSTES = {
     { icono: "", texto: "EZ", rareza: "raro" },
     { icono: "🤖", texto: "NPC", rareza: "raro" },
     { icono: "", texto: "POV", rareza: "raro" },
-    { icono: "😎", texto: "CHULO", rareza: "raro" },
+    { icono: "🤷", texto: "SIX SEVEN", rareza: "raro", siempre: true }, // se turna con FAAH: un nivel uno, el siguiente el otro
     { icono: "🐺", texto: "SIGMA", rareza: "epico" },
     { icono: "✨", texto: "+1000 AURA", rareza: "epico" },
     { icono: "😏", texto: "RIZZ", rareza: "epico" },
     { icono: "🔥", texto: "ON FIRE", rareza: "epico" },
     { icono: "👑", texto: "REY", rareza: "epico" },
-    { icono: "😩", texto: "FAAH", rareza: "epico", especial: true }, // sale en una caja en cada nivel, con efecto especial
+    { icono: "😩", texto: "FAAH", rareza: "epico", especial: true, siempre: true }, // se turna con SIX SEVEN, con efecto especial
     { icono: "", texto: "XD", rareza: "legendario" },
   ],
   puntosMeme: { comun: 100, raro: 250, epico: 500, legendario: 1000 },
