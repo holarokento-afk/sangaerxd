@@ -759,18 +759,22 @@ addEventListener("blur", () => { teclas.length = 0; if (estado === "jugando") al
 document.addEventListener("visibilitychange", () => { if (document.hidden && estado === "jugando") alternarPausa(); });
 
 // Joystick táctil: una bola que se arrastra dentro de un círculo.
-// Gana el eje más inclinado (arriba/abajo/izquierda/derecha); mantenerlo inclinado = seguir andando.
+// Recto: una dirección. Oblicuo: dos a la vez; manda la más inclinada y, si está bloqueada,
+// el pingüino gira por la otra (así sigue avanzando o gira según dónde esté la bola).
 (() => {
   const joy = $("#joystick"), bola = $("#joy-bola");
   if (!joy) return;
-  let dedo = null, dir = null;
-  const marca = (d) => joy.querySelectorAll(".joy-marca").forEach((m) => m.classList.toggle("activa", !!d && m.classList.contains("joy-" + d)));
-  const ponerDir = (d) => {
-    if (d === dir) return;
-    if (dir) soltar(dir);
-    dir = d && jugable() ? d : null;
-    if (dir) { pulsar(dir); navigator.vibrate?.(8); }
-    marca(dir);
+  let dedo = null, dirs = [];
+  const marca = () => joy.querySelectorAll(".joy-marca").forEach((m) => m.classList.toggle("activa", dirs.some((d) => m.classList.contains("joy-" + d))));
+  const ponerDirs = (nuevas) => {
+    if (!jugable()) nuevas = [];
+    if (nuevas.join() === dirs.join()) return;
+    const cambia = nuevas[0] !== dirs[0];
+    dirs.forEach(soltar);
+    dirs = nuevas;
+    for (let k = dirs.length - 1; k >= 0; k--) pulsar(dirs[k]); // la principal se pulsa la última: manda
+    if (cambia && dirs.length) navigator.vibrate?.(8);
+    marca();
   };
   const mover = (e) => {
     const r = joy.getBoundingClientRect(), radio = (r.width - bola.offsetWidth) / 2;
@@ -778,13 +782,16 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && est
     const dist = Math.hypot(dx, dy);
     if (dist > radio) { dx *= radio / dist; dy *= radio / dist; }
     bola.style.setProperty("--x", dx + "px"); bola.style.setProperty("--y", dy + "px");
-    if (dist < radio * 0.3) return ponerDir(null); // zona muerta del centro
-    ponerDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "derecha" : "izquierda") : (dy > 0 ? "abajo" : "arriba"));
+    if (dist < radio * 0.3) return ponerDirs([]); // zona muerta del centro
+    const h = dx > 0 ? "derecha" : "izquierda", v = dy > 0 ? "abajo" : "arriba";
+    const ax = Math.abs(dx), ay = Math.abs(dy), oblicuo = Math.min(ax, ay) > Math.max(ax, ay) * 0.41;
+    const principal = ax > ay ? h : v, segunda = ax > ay ? v : h;
+    ponerDirs(oblicuo ? [principal, segunda] : [principal]);
   };
   const soltarJoy = () => {
     dedo = null; joy.classList.remove("activo");
     bola.style.setProperty("--x", "0px"); bola.style.setProperty("--y", "0px");
-    ponerDir(null);
+    ponerDirs([]);
   };
   joy.addEventListener("pointerdown", (e) => {
     e.preventDefault(); dedo = e.pointerId; joy.setPointerCapture?.(e.pointerId); joy.classList.add("activo"); mover(e);
