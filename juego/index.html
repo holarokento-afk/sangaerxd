@@ -57,18 +57,24 @@
   .tablero{display:grid;place-items:center;padding:0 8px;min-height:0}
   #lienzo{display:block;border-radius:14px;box-shadow:0 0 0 4px var(--tinta),0 0 0 7px #2E5A84,0 14px 40px rgba(0,0,0,.45);touch-action:none}
 
-  /* Cruceta */
+  /* Joystick táctil */
   .controles{display:grid;place-items:center;padding:8px 0 12px}
-  .cruceta{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,58px);gap:4px 22px}
-  .cruceta button{border:3px solid var(--tinta);border-radius:16px;background:linear-gradient(#2C5C88,#1E4468);box-shadow:0 5px 0 var(--tinta);display:grid;place-items:center;touch-action:none}
-  .cruceta button svg{width:28px;height:28px;fill:var(--amarillo)}
-  .cruceta button.pulsado{transform:translateY(4px);box-shadow:0 1px 0 var(--tinta);background:linear-gradient(#3A73A8,#2C5C88)}
-  .cruceta [data-dir=arriba]{grid-column:2;grid-row:1}.cruceta [data-dir=izquierda]{grid-column:1;grid-row:2}
-  .cruceta [data-dir=derecha]{grid-column:3;grid-row:2}.cruceta [data-dir=abajo]{grid-column:2;grid-row:3}
-  .cruceta .centro-c{grid-column:2;grid-row:2;border-radius:50%;margin:10px;background:#12304F;border:3px solid var(--tinta)}
+  .joystick{position:relative;width:172px;height:172px;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;
+    background:radial-gradient(circle at 50% 45%,#2C5C88 0,#1E4468 45%,#12304F 72%);border:4px solid var(--tinta);box-shadow:inset 0 0 0 5px rgba(143,230,255,.12),0 6px 0 var(--tinta)}
+  .joy-marca{position:absolute;width:0;height:0;border:9px solid transparent;opacity:.45;transition:opacity .15s,transform .15s}
+  .joy-arriba{left:50%;top:9px;margin-left:-9px;border-bottom:12px solid var(--amarillo);border-top:0}
+  .joy-abajo{left:50%;bottom:9px;margin-left:-9px;border-top:12px solid var(--amarillo);border-bottom:0}
+  .joy-izquierda{top:50%;left:9px;margin-top:-9px;border-right:12px solid var(--amarillo);border-left:0}
+  .joy-derecha{top:50%;right:9px;margin-top:-9px;border-left:12px solid var(--amarillo);border-right:0}
+  .joy-marca.activa{opacity:1;filter:drop-shadow(0 0 6px var(--amarillo))}
+  .joy-bola{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle at 36% 30%,#FFF6C4 0,#FFD23F 42%,#E59A00 100%);border:4px solid var(--tinta);box-shadow:0 6px 0 var(--tinta),0 0 0 6px rgba(255,210,63,.18);
+    transform:translate(var(--x,0px),var(--y,0px));transition:transform .22s cubic-bezier(.3,1.7,.5,1)}
+  .joy-bola::after{content:"";position:absolute;left:16px;top:12px;width:20px;height:12px;border-radius:50%;background:rgba(255,255,255,.75);transform:rotate(-25deg)}
+  .joystick.activo .joy-bola{transition:none;box-shadow:0 3px 0 var(--tinta),0 0 0 8px rgba(255,210,63,.28)}
   .pista-teclado{display:none;color:#9EC4E2;font-size:14px}
-  @media (hover:hover) and (pointer:fine){.cruceta{display:none}.pista-teclado{display:block}}
-  @media (max-height:640px){.cruceta{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,46px)}}
+  @media (hover:hover) and (pointer:fine){.joystick{display:none}.pista-teclado{display:block}}
+  @media (max-height:640px){.joystick{width:144px;height:144px}.joy-bola{width:62px;height:62px;margin:-31px 0 0 -31px}.joy-bola::after{left:13px;top:10px;width:16px;height:10px}}
 
   /* Pantallas */
   .pantalla{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:rgba(9,22,42,.86);backdrop-filter:blur(4px);overflow:auto}
@@ -133,12 +139,10 @@
   </main>
 
   <footer class="controles">
-    <div class="cruceta" aria-label="Controles">
-      <button data-dir="arriba" aria-label="Arriba"><svg viewBox="0 0 24 24"><path d="M12 5l8 10H4z"/></svg></button>
-      <button data-dir="izquierda" aria-label="Izquierda"><svg viewBox="0 0 24 24"><path d="M5 12l10-8v16z"/></svg></button>
-      <span class="centro-c"></span>
-      <button data-dir="derecha" aria-label="Derecha"><svg viewBox="0 0 24 24"><path d="M19 12L9 4v16z"/></svg></button>
-      <button data-dir="abajo" aria-label="Abajo"><svg viewBox="0 0 24 24"><path d="M12 19l8-10H4z"/></svg></button>
+    <div class="joystick" id="joystick" role="application" aria-label="Joystick: arrastra la bola para moverte">
+      <span class="joy-marca joy-arriba"></span><span class="joy-marca joy-abajo"></span>
+      <span class="joy-marca joy-izquierda"></span><span class="joy-marca joy-derecha"></span>
+      <span class="joy-bola" id="joy-bola"></span>
     </div>
     <p class="pista-teclado">Muévete con las flechas o W A S D · P para pausa</p>
   </footer>
