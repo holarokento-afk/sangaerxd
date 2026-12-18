@@ -86,16 +86,19 @@ function colocarPersonajes(nuevoNivel) {
   jugador = { x: INICIO.x, y: INICIO.y, dir: null, prog: 0, mira: "abajo", paso: 0, vel: A.velocidadPinguino };
   huellas[INICIO.y][INICIO.x] = 1;
   const cuantos = nuevoNivel ? A.enemigosAlEmpezar(nivel) : enemigos.length;
-  const tipos = nuevoNivel ? Array.from({ length: cuantos }, () => tipoAlAzar()) : enemigos.map((e) => e.tipo);
+  const tipos = nuevoNivel ? tiposDelNivel(cuantos) : enemigos.map((e) => e.tipo);
   enemigos = [];
   const sitios = barajar(casillasLejanas(INICIO.x, INICIO.y, 9));
   tipos.forEach((t, k) => enemigos.push(crearEnemigo(t, sitios[k % sitios.length], 0.9 + k * 0.6)));
   invulnerable = 1.2;
 }
 
-function tipoAlAzar() {
-  const disponibles = Object.keys(A.enemigos).filter((k) => A.enemigos[k].desdeGlaciar <= glaciar());
-  return disponibles[Math.floor(Math.random() * disponibles.length)];
+function tiposDelNivel(cuantos) {
+  // Bichos variados: siempre una morsa y el resto se reparte entre los demás disponibles
+  const otros = barajar(Object.keys(A.enemigos).filter((k) => k !== "morsacho" && !A.enemigos[k].soloCaja && A.enemigos[k].desdeNivel <= nivel));
+  const lista = ["morsacho"];
+  for (let k = 1; k < cuantos; k++) lista.push(otros.length ? otros[(k - 1) % otros.length] : "morsacho");
+  return lista;
 }
 function casillasLejanas(px, py, minDist) {
   const r = [];
@@ -236,8 +239,8 @@ function abrirBloque(b) {
       break;
     case "enemigo": {
       const sitio = b.borde.slice().sort((p, q) => dist2(q, jugador) - dist2(p, jugador))[0];
-      enemigos.push(crearEnemigo(tipoAlAzar(), sitio, 0.6));
-      texto(cx, cy, "¡CUIDADO!", C.rosa); Sonido.alarma(); sacudida = 0.35;
+      enemigos.push(crearEnemigo("lobito", sitio, 0.6));
+      texto(cx, cy, "¡UN LOBITO!", C.rosa); Sonido.alarma(); sacudida = 0.35;
       break;
     }
     default: despues(Sonido.vacio);
@@ -758,8 +761,7 @@ function mostrarBanner(t, s) { $("#banner-t").textContent = t; $("#banner-s").te
 
 function empezarNivel() {
   aplicarMundo(); prepararNivel(); actualizarHUD(); actualizarObjetos();
-  const nuevo = nivelEnGlaciar() === 1 && glaciar() > 1
-    ? Object.values(A.enemigos).find((en) => en.desdeGlaciar === glaciar()) : null;
+  const nuevo = nivel > 1 ? Object.values(A.enemigos).find((en) => en.desdeNivel === nivel && !en.soloCaja) : null;
   cambiarEstado("intro"); temporizador = 1.8;
   const sub = nuevo ? `¡Nuevo enemigo: ${nuevo.nombre}!` : nivel > 1 ? "¡Ahora más rápido!" : "Encuentra la llave y el logo SANGAER";
   mostrarBanner(`Nivel ${nivel} · ${mundo().nombre}`, sub);
