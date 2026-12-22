@@ -19,8 +19,9 @@ const INICIO = { x: PUERTA_X, y: 1 };
 const DIRS = { arriba: [0, -1], abajo: [0, 1], izquierda: [-1, 0], derecha: [1, 0] };
 const OPUESTA = { arriba: "abajo", abajo: "arriba", izquierda: "derecha", derecha: "izquierda" };
 
+const rotas = new Set(); // casillas de bloques de esquina que se han roto (se puede pasar por encima)
 const esPasillo = (x, y) => y >= 1 && y < H && x >= 0 && x < W &&
-  (x % (BW + 1) === 0 || (y - 1) % (BH + 1) === 0);
+  (x % (BW + 1) === 0 || (y - 1) % (BH + 1) === 0 || rotas.has(x + "," + y));
 
 // Bloques con su perímetro
 const BLOQUES = [];
@@ -40,7 +41,7 @@ let estado = "titulo";      // titulo | jugando | pausa | muerto | nivelOK | fin
 let nivel = 1, puntos = 0, vidas = A.vidas, record = leerRecord();
 let huellas, bloques, jugador, enemigos, tieneLlave, tieneHuevo, tieneBola, puertaAbierta;
 let tiempo = 0, temporizador = 0, invulnerable = 0, particulas = [], textos = [], sacudida = 0;
-let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0, congelado = 0;
+let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0, congelado = 0, enBonus = false, tiempoBonus = 0, vidaGanada = false;
 const teclas = []; // direcciones pulsadas, la última manda
 
 const glaciar = () => Math.ceil(nivel / A.nivelesPorGlaciar);
@@ -70,8 +71,11 @@ function prepararNivel() {
   const fijos = A.memes.filter((m) => m.siempre).sort((a, b) => !!b.especial - !!a.especial), cajas = bloques.filter((b) => b.dentro === "meme");
   if (fijos.length && cajas.length) cajas[Math.floor(Math.random() * cajas.length)].meme = fijos[(nivel - 1) % fijos.length];
   // Desde el nivel 3, una caja vacía guarda el reloj que congela el tiempo
-  if (nivel >= A.relojDesdeNivel) { const v = bloques.filter((b) => b.dentro === "vacio"); if (v.length) v[Math.floor(Math.random() * v.length)].dentro = "reloj"; }
-  congelado = 0;
+  if (nivel >= A.relojDesdeNivel) {
+    const v = barajar(bloques.filter((b) => b.dentro === "vacio")), n = nivel >= 5 ? A.relojesDesdeNivel5 : 1;
+    v.slice(0, n).forEach((b) => (b.dentro = "reloj"));
+  }
+  congelado = 0; rotas.clear();
   tieneLlave = tieneHuevo = tieneBola = puertaAbierta = false;
   particulas = []; textos = []; voladores = []; caminoPuerta = []; aviso = 0;
   colocarPersonajes(true);
@@ -98,9 +102,13 @@ function colocarPersonajes(nuevoNivel) {
 
 function tiposDelNivel(cuantos) {
   // Bichos variados: siempre una morsa y el resto se reparte entre los demás disponibles
-  const otros = barajar(Object.keys(A.enemigos).filter((k) => k !== "morsacho" && !A.enemigos[k].soloCaja && A.enemigos[k].desdeNivel <= nivel));
+  const otros = barajar(Object.keys(A.enemigos).filter((k) => (k !== "morsacho" || nivel >= 4) && !A.enemigos[k].soloCaja && A.enemigos[k].desdeNivel <= nivel));
   const lista = ["morsacho"];
-  for (let k = 1; k < cuantos; k++) lista.push(otros.length ? otros[(k - 1) % otros.length] : "morsacho");
+  for (let k = 1; k < cuantos; k++) {
+    let t = otros.length ? otros[(k - 1) % otros.length] : "morsacho";
+    if (t === "ninja" && lista.includes("ninja")) t = A.enemigos.kraken.desdeNivel <= nivel ? "kraken" : "morsacho"; // solo una Foca Ninja a la vez
+    lista.push(t);
+  }
   return lista;
 }
 function casillasLejanas(px, py, minDist) {
@@ -207,8 +215,18 @@ function alEntrarJugador(e) {
   if (estado === "jugando" && puertaAbierta && e.x === PUERTA_X && e.y === 1) ganarNivel();
 }
 
+function romperBloque(b) {
+  if (b.roto || !bloques.includes(b)) return;
+  b.roto = true;
+  for (let y = b.y0; y < b.y0 + BH; y++) for (let x = b.x0; x < b.x0 + BW; x++) rotas.add(x + "," + y);
+  esquirlas(b); Sonido.crack(); sacudida = Math.max(sacudida, 0.2);
+  texto(b.x0 + BW / 2 - 0.5, b.y0 + BH / 2 - 0.5, "¡ATAJO!", C.hieloClaro);
+}
+
 function abrirBloque(b) {
   b.abierto = true; b.anim = 0; b.rompe = 0.22;
+  // Los bloques de las esquinas se rompen del todo al poco de abrirlos: se puede pasar por encima
+  if ((b.i === 0 || b.i === NX - 1) && (b.j === 0 || b.j === NY - 1)) setTimeout(() => romperBloque(b), 1400);
   const cx = b.x0 + BW / 2 - 0.5, cy = b.y0 + BH / 2 - 0.5;
   Sonido.crack(); sacudida = Math.max(sacudida, 0.18);
   setTimeout(() => esquirlas(b), 220);
@@ -289,7 +307,7 @@ function volar(tipo, x, y) {
   voladores.push({ tipo, x0: x, y0: y, tx, ty, t: -0.25, chip });
 }
 
-function mostrarAviso(t, s, seg) { mostrarBanner(t, s); aviso = seg; }
+function mostrarAviso(t, s, seg) { mostrarBanner(t, s); aviso = Math.min(seg, 1.1); }
 const dist2 = ([x, y], j) => (x - j.x) ** 2 + (y - j.y) ** 2;
 
 function sumar(n, x, y, etiqueta) {
@@ -298,7 +316,7 @@ function sumar(n, x, y, etiqueta) {
   if (puntos > record) { record = puntos; guardarRecord(); }
   actualizarHUD();
 }
-function texto(x, y, t, color) { textos.push({ x, y, t, color, vida: 1.3 }); }
+function texto(x, y, t, color) { textos.push({ x, y, t, color, vida: 0.9 }); }
 function chispas(x, y, color, n) {
   for (let k = 0; k < n; k++) {
     const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4;
@@ -336,6 +354,7 @@ function perderVida() {
 function ganarNivel() {
   if (estado !== "jugando") return;
   bonusNivel = A.puntos.nivel * glaciar();
+  vidaGanada = nivel % A.vidaExtraCada === 0 && vidas < 9; if (vidaGanada) vidas++;
   puntos += bonusNivel; if (puntos > record) { record = puntos; guardarRecord(); }
   actualizarHUD();
   Musica.parar(); Sonido.nivel(); cambiarEstado("nivelOK"); temporizador = 3.2;
@@ -374,7 +393,7 @@ function actualizar(dt) {
     if (!b.abierto) return;
     if (b.rompe > 0) b.rompe = Math.max(0, b.rompe - dt); else b.anim = Math.min(1, b.anim + dt * 3);
   });
-  if (estado === "nivelOK") $("#banner-s").textContent = `+${Math.round(bonusNivel * Math.min(1, (3.2 - temporizador) / 1.2)).toLocaleString("es-ES")} puntos`;
+  if (estado === "nivelOK" && !enBonus) $("#banner-s").textContent = `+${Math.round(bonusNivel * Math.min(1, (3.2 - temporizador) / 1.2)).toLocaleString("es-ES")} puntos` + (vidaGanada ? " · +1 ❤️ vida extra" : "");
   if (aviso > 0 && estado === "jugando") { aviso -= dt; if (aviso <= 0) $("#banner").hidden = true; }
 
   if (estado === "intro") {
@@ -386,13 +405,15 @@ function actualizar(dt) {
     temporizador -= dt;
     if (temporizador <= 0) {
       if (estado === "muerto") { colocarPersonajes(false); cambiarEstado("jugando"); }
-      else { nivel++; empezarNivel(); }
+      else if (!enBonus && nivel % A.bonusCada === 0) empezarBonus();
+      else { enBonus = false; nivel++; empezarNivel(); }
     }
     return;
   }
   if (estado !== "jugando") return;
 
   invulnerable = Math.max(0, invulnerable - dt);
+  if (enBonus && ((tiempoBonus -= dt) <= 0 || bloques.every((b) => b.abierto))) { acabarBonus(); return; }
   // Jugador: si sueltas, se para al llegar al centro de la casilla
   if (teclas.length || jugador.prog > 0) {
     if (jugador.prog > 0 && jugador.dir && teclas.length && teclas[teclas.length - 1] === OPUESTA[jugador.dir]) {
@@ -473,6 +494,11 @@ function dibujar() {
   ctx.globalAlpha = 1;
   ctx.restore();
   if (destello > 0) { ctx.fillStyle = `rgba(255,236,160,${destello})`; ctx.fillRect(0, 0, lienzo.width, lienzo.height); }
+  if (enBonus && (estado === "jugando" || estado === "intro")) {
+    ctx.save(); const fs = Math.round(T * 0.7); ctx.font = `${fs}px "Lilita One", sans-serif`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    const txt = `BONUS ${Math.ceil(Math.max(0, tiempoBonus))}`, xx = OX + W * T - T * 0.3, yy = OY + T * 0.45;
+    ctx.lineWidth = fs * 0.2; ctx.strokeStyle = C.tinta; ctx.strokeText(txt, xx, yy); ctx.fillStyle = tiempoBonus < 5 ? C.rosa : C.amarillo; ctx.fillText(txt, xx, yy); ctx.restore();
+  }
   if (congelado > 0) {
     ctx.fillStyle = "rgba(143,230,255,.12)"; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
     // cuenta atrás en la franja de arriba
@@ -612,6 +638,7 @@ function dibujarSuelo() {
 }
 
 function dibujarBloque(b) {
+  if (b.roto) return;
   const X = OX + b.x0 * T, Y = OY + b.y0 * T, Wb = BW * T, Hb = BH * T, r = T * 0.22, m = T * 0.08;
   ctx.lineWidth = Math.max(2, T * 0.11); ctx.strokeStyle = C.tinta; ctx.lineJoin = "round";
   if (!b.abierto || b.rompe > 0) {
@@ -790,7 +817,21 @@ function empezarNivel() {
   const sub = nuevo ? `¡Nuevo enemigo: ${nuevo.nombre}!` : nivel > 1 ? "¡Ahora más rápido!" : "Encuentra la llave y el logo SANGAER";
   mostrarBanner(`Nivel ${nivel} · ${mundo().nombre}`, sub);
 }
+function empezarBonus() {
+  // Nivel bonus: sin bichos, todas las cajas con memes y 20 segundos para coger los que puedas
+  enBonus = true; aplicarMundo(); prepararNivel();
+  bloques.forEach((b) => { b.dentro = "meme"; b.meme = memeAlAzar(); });
+  enemigos = []; tiempoBonus = A.segundosBonus; actualizarHUD(); actualizarObjetos();
+  cambiarEstado("intro"); temporizador = 1.8;
+  mostrarBanner("¡NIVEL BONUS!", `Sin bichos: coge todos los memes que puedas en ${A.segundosBonus} segundos`);
+}
+function acabarBonus() {
+  if (estado !== "jugando") return;
+  Musica.parar(); Sonido.nivel(); cambiarEstado("nivelOK"); temporizador = 2.4; bonusNivel = 0;
+  mostrarBanner(bloques.every((b) => b.abierto) ? "¡BONUS PERFECTO!" : "¡Bonus terminado!", "¡A por el siguiente nivel!");
+}
 function nuevaPartida() {
+  enBonus = false;
   nivel = 1; puntos = 0; vidas = A.vidas; Sonido.iniciar(); empezarNivel();
   $("#pantalla-titulo").hidden = true; $("#pantalla-fin").hidden = true;
 }
