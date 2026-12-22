@@ -242,7 +242,6 @@ function abrirBloque(b) {
   const despues = (f) => setTimeout(f, 230);
   switch (b.dentro) {
     case "meme": {
-      Gifs.mostrar();
       const m = b.meme, pts = (A.puntosMeme[m.rareza] || 100) * glaciar();
       sumar(pts, cx, cy, `¡${m.texto}!`);
       if (m.rareza === "legendario") {
@@ -280,7 +279,7 @@ function abrirBloque(b) {
       texto(cx, cy, "¡UN MINI YETI!", C.rosa); Sonido.alarma(); sacudida = 0.35;
       break;
     }
-    default: despues(Sonido.vacio);
+    default: despues(Sonido.vacio); b.gif = Gifs.siguiente(); // las cajas vacías enseñan un GIF
   }
   if (tieneLlave && tieneHuevo && !puertaAbierta) {
     puertaAbierta = true; setTimeout(Sonido.puerta, 500);
@@ -482,6 +481,7 @@ function dibujar() {
   dibujarAlfombra();
   if (enBonus) monedas.forEach(dibujarMoneda);
   bloques.forEach(dibujarBloque);
+  Gifs.colocar();
   if (puertaAbierta && estado === "jugando") dibujarIndicadorPuerta();
   enemigos.forEach(dibujarEnemigo);
   if (estado !== "fin") dibujarJugador();
@@ -906,15 +906,30 @@ const Gifs = (() => {
     } catch (e) { /* sin GIFs esta vez */ }
     pidiendo = false;
   }
-  function mostrar() {
+  function siguiente() {
     const listos = lista.filter((im) => im.complete && im.naturalWidth);
-    const caja = document.getElementById("gif");
-    if (!listos.length || !caja) return;
-    caja.querySelector("img").src = listos[n++ % listos.length].src;
-    caja.hidden = false; caja.style.animation = "none"; void caja.offsetWidth; caja.style.animation = "";
-    clearTimeout(ocultar); ocultar = setTimeout(() => (caja.hidden = true), A.segundosGif * 1000);
+    return listos.length ? listos[n++ % listos.length].src : null;
   }
-  return { cargar, mostrar };
+  // Coloca cada GIF justo encima de su caja abierta (una <img> por caja, encima del lienzo)
+  const capa = document.getElementById("gifs"), puestos = new Map();
+  function colocar() {
+    if (!capa) return;
+    const vivos = new Set(), visible = bloques && (estado === "jugando" || estado === "intro" || estado === "nivelOK" || estado === "muerto" || estado === "pausa");
+    if (visible) for (const b of bloques) {
+      if (!b.gif || !b.abierto || b.rompe > 0) continue;
+      vivos.add(b);
+      let im = puestos.get(b);
+      if (!im) { im = new Image(); im.src = b.gif; im.alt = ""; capa.appendChild(im); puestos.set(b, im); }
+      const m = T * 0.2, pos = `${lienzo.offsetLeft + OX + b.x0 * T + m}px,${lienzo.offsetTop + OY + b.y0 * T + m}px,${BW * T - m * 2}px,${BH * T - m * 2}px`;
+      if (im.dataset.pos !== pos) {
+        const [l, t, w, h] = pos.split(",");
+        Object.assign(im.style, { left: l, top: t, width: w, height: h }); im.dataset.pos = pos;
+      }
+    }
+    for (const [b, im] of puestos) if (!vivos.has(b)) { im.remove(); puestos.delete(b); }
+    capa.classList.toggle("con-gifs", puestos.size > 0);
+  }
+  return { cargar, siguiente, colocar };
 })();
 
 function nuevaPartida() {
