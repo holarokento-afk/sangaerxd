@@ -282,7 +282,7 @@ function abrirBloque(b) {
       texto(cx, cy, "¡UN MINI YETI!", C.rosa); Sonido.alarma(); sacudida = 0.35;
       break;
     }
-    default: despues(Sonido.vacio); b.gif = Gifs.siguiente(); // las cajas vacías enseñan un GIF
+    default: despues(Sonido.vacio); if (!b.atajo) b.gif = Gifs.siguiente(); // las cajas vacías enseñan un GIF
   }
   if (tieneLlave && tieneHuevo && !puertaAbierta) {
     puertaAbierta = true; setTimeout(Sonido.puerta, 500);
@@ -974,7 +974,7 @@ const Gifs = (() => {
     if (!capa) return;
     const vivos = new Set(), visible = bloques && (estado === "jugando" || estado === "intro" || estado === "nivelOK" || estado === "muerto" || estado === "pausa");
     if (visible) for (const b of bloques) {
-      if (!b.gif || !b.abierto || b.rompe > 0) continue;
+      if (!b.gif || !b.abierto || b.rompe > 0 || b.roto) continue;
       vivos.add(b);
       let im = puestos.get(b);
       if (!im) { im = new Image(); im.src = b.gif; im.alt = ""; capa.appendChild(im); puestos.set(b, im); }
@@ -1033,7 +1033,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && est
 (() => {
   const joy = $("#joystick"), bola = $("#joy-bola");
   if (!joy) return;
-  let dedo = null, dirs = [];
+  let dedo = null, dirs = [], ox = 0, oy = 0; // ox, oy: centro "flotante" del joystick
   const marca = () => joy.querySelectorAll(".joy-marca").forEach((m) => m.classList.toggle("activa", dirs.some((d) => m.classList.contains("joy-" + d))));
   const ponerDirs = (nuevas) => {
     if (!jugable()) nuevas = [];
@@ -1042,23 +1042,28 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && est
     dirs.forEach(soltar);
     dirs = nuevas;
     for (let k = dirs.length - 1; k >= 0; k--) pulsar(dirs[k]); // la principal se pulsa la última: manda
-    if (cambia && dirs.length) navigator.vibrate?.(8);
+    if (cambia && dirs.length) navigator.vibrate?.(15);
     marca();
   };
   const mover = (e) => {
     const r = joy.getBoundingClientRect(), radio = (r.width - bola.offsetWidth) / 2;
-    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    let dx = e.clientX - (r.left + r.width / 2 + ox), dy = e.clientY - (r.top + r.height / 2 + oy);
     const dist = Math.hypot(dx, dy);
-    if (dist > radio) { dx *= radio / dist; dy *= radio / dist; }
-    bola.style.setProperty("--x", dx + "px"); bola.style.setProperty("--y", dy + "px");
-    if (dist < radio * 0.3) return ponerDirs([]); // zona muerta del centro
+    if (dist > radio) {
+      // Si el dedo se pasa del borde, el centro le sigue: así cambiar de sentido es inmediato
+      const sobra = dist - radio; ox += (dx / dist) * sobra; oy += (dy / dist) * sobra;
+      const lim = radio * 0.6, d0 = Math.hypot(ox, oy); if (d0 > lim) { ox *= lim / d0; oy *= lim / d0; }
+      dx *= radio / dist; dy *= radio / dist;
+    }
+    { const vx = dx + ox, vy = dy + oy, vd = Math.hypot(vx, vy), k = vd > radio ? radio / vd : 1; bola.style.setProperty("--x", vx * k + "px"); bola.style.setProperty("--y", vy * k + "px"); }
+    if (dist < radio * 0.18) return ponerDirs([]); // zona muerta del centro, pequeña
     const h = dx > 0 ? "derecha" : "izquierda", v = dy > 0 ? "abajo" : "arriba";
-    const ax = Math.abs(dx), ay = Math.abs(dy), oblicuo = Math.min(ax, ay) > Math.max(ax, ay) * 0.41;
+    const ax = Math.abs(dx), ay = Math.abs(dy), oblicuo = Math.min(ax, ay) > Math.max(ax, ay) * 0.6;
     const principal = ax > ay ? h : v, segunda = ax > ay ? v : h;
     ponerDirs(oblicuo ? [principal, segunda] : [principal]);
   };
   const soltarJoy = () => {
-    dedo = null; joy.classList.remove("activo");
+    dedo = null; ox = oy = 0; joy.classList.remove("activo");
     bola.style.setProperty("--x", "0px"); bola.style.setProperty("--y", "0px");
     ponerDirs([]);
   };
