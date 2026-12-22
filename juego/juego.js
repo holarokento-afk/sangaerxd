@@ -41,7 +41,7 @@ let estado = "titulo";      // titulo | jugando | pausa | muerto | nivelOK | fin
 let nivel = 1, puntos = 0, vidas = A.vidas, record = leerRecord();
 let huellas, bloques, jugador, enemigos, tieneLlave, tieneHuevo, tieneBola, puertaAbierta;
 let tiempo = 0, temporizador = 0, invulnerable = 0, particulas = [], textos = [], sacudida = 0;
-let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0, congelado = 0, enBonus = false, tiempoBonus = 0, vidaGanada = false;
+let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0, congelado = 0, enBonus = false, tiempoBonus = 0, vidaGanada = false, monedas = [];
 const teclas = []; // direcciones pulsadas, la última manda
 
 const glaciar = () => Math.ceil(nivel / A.nivelesPorGlaciar);
@@ -75,7 +75,9 @@ function prepararNivel() {
     const v = barajar(bloques.filter((b) => b.dentro === "vacio")), n = nivel >= 5 ? A.relojesDesdeNivel5 : 1;
     v.slice(0, n).forEach((b) => (b.dentro = "reloj"));
   }
-  congelado = 0; rotas.clear();
+  congelado = 0; rotas.clear(); monedas = [];
+  // Solo 2 de las 4 esquinas, al azar, se convierten en túnel al abrirlas
+  barajar(bloques.filter((b) => (b.i === 0 || b.i === NX - 1) && (b.j === 0 || b.j === NY - 1))).slice(0, 2).forEach((b) => (b.atajo = true));
   tieneLlave = tieneHuevo = tieneBola = puertaAbierta = false;
   particulas = []; textos = []; voladores = []; caminoPuerta = []; aviso = 0;
   colocarPersonajes(true);
@@ -204,6 +206,13 @@ function primerPasoHacia(sx, sy, tx, ty) {
 
 // ---------- Reglas ----------
 function alEntrarJugador(e) {
+  if (enBonus && monedas.length) {
+    const k = monedas.findIndex((m) => m.x === e.x && m.y === e.y);
+    if (k >= 0) {
+      monedas.splice(k, 1); Sonido.moneda(); chispas(e.x, e.y, C.amarillo, 8); sumar(A.puntosMoneda, e.x, e.y);
+      if (!monedas.length) { sumar(A.puntosTodasMonedas, e.x, e.y, "¡TODAS!"); confeti(e.x, e.y, 30); mostrarAviso("¡TODAS LAS MONEDAS!", `+${A.puntosTodasMonedas} puntos`, 1.1); }
+    }
+  }
   if (e.y === 0 && e.x === PUERTA_X) { ganarNivel(); return; }
   if (!huellas[e.y][e.x]) { huellas[e.y][e.x] = 1; }
   Sonido.paso();
@@ -225,14 +234,15 @@ function romperBloque(b) {
 
 function abrirBloque(b) {
   b.abierto = true; b.anim = 0; b.rompe = 0.22;
-  // Los bloques de las esquinas se rompen del todo al poco de abrirlos: se puede pasar por encima
-  if ((b.i === 0 || b.i === NX - 1) && (b.j === 0 || b.j === NY - 1)) setTimeout(() => romperBloque(b), 1400);
+  // 2 esquinas al azar se convierten en túnel al poco de abrirlas: se puede pasar por dentro
+  if (b.atajo) setTimeout(() => romperBloque(b), 1400);
   const cx = b.x0 + BW / 2 - 0.5, cy = b.y0 + BH / 2 - 0.5;
   Sonido.crack(); sacudida = Math.max(sacudida, 0.18);
   setTimeout(() => esquirlas(b), 220);
   const despues = (f) => setTimeout(f, 230);
   switch (b.dentro) {
     case "meme": {
+      Gifs.mostrar();
       const m = b.meme, pts = (A.puntosMeme[m.rareza] || 100) * glaciar();
       sumar(pts, cx, cy, `¡${m.texto}!`);
       if (m.rareza === "legendario") {
@@ -413,7 +423,7 @@ function actualizar(dt) {
   if (estado !== "jugando") return;
 
   invulnerable = Math.max(0, invulnerable - dt);
-  if (enBonus && ((tiempoBonus -= dt) <= 0 || bloques.every((b) => b.abierto))) { acabarBonus(); return; }
+  if (enBonus && ((tiempoBonus -= dt) <= 0 || bonusCompleto())) { acabarBonus(); return; }
   // Jugador: si sueltas, se para al llegar al centro de la casilla
   if (teclas.length || jugador.prog > 0) {
     if (jugador.prog > 0 && jugador.dir && teclas.length && teclas[teclas.length - 1] === OPUESTA[jugador.dir]) {
@@ -421,8 +431,14 @@ function actualizar(dt) {
       jugador.prog = 1 - jugador.prog; jugador.dir = OPUESTA[jugador.dir]; jugador.mira = jugador.dir;
     }
     const antes = jugador.x * 100 + jugador.y + jugador.prog;
-    mover(jugador, jugador.vel * dt, (e) => teclas.length ? decidirJugador(e) : null, alEntrarJugador);
-    if (jugador.x * 100 + jugador.y + jugador.prog !== antes) jugador.paso += dt * 10;
+    mover(jugador, jugador.vel * (enBonus ? A.velocidadBonus : 1) * dt, (e) => teclas.length ? decidirJugador(e) : null, alEntrarJugador);
+    if (jugador.x * 100 + jugador.y + jugador.prog !== antes) {
+      jugador.paso += dt * 10;
+      if (enBonus) { // estela de nieve a toda velocidad
+        const [x, y] = posicion(jugador);
+        particulas.push({ x: x + (Math.random() - 0.5) * 0.4, y: y + 0.25 + (Math.random() - 0.5) * 0.3, vx: 0, vy: -0.3, g: 0, vida: 0.35, color: Math.random() < 0.5 ? "#FFFFFF" : C.hieloClaro, t: 0.1 + Math.random() * 0.12 });
+      }
+    }
   }
   if (estado !== "jugando") return;
 
@@ -464,6 +480,7 @@ function dibujar() {
   dibujarMuro();
   dibujarSuelo();
   dibujarAlfombra();
+  if (enBonus) monedas.forEach(dibujarMoneda);
   bloques.forEach(dibujarBloque);
   if (puertaAbierta && estado === "jugando") dibujarIndicadorPuerta();
   enemigos.forEach(dibujarEnemigo);
@@ -637,8 +654,46 @@ function dibujarSuelo() {
   }
 }
 
+function dibujarMoneda(m) {
+  const r = T * 0.3, giro = Math.max(0.15, Math.abs(Math.cos(tiempo * 3 + m.fase)));
+  ctx.save(); ctx.translate(px(m.x), py(m.y) + Math.sin(tiempo * 4 + m.fase) * T * 0.06); ctx.scale(giro, 1);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = "#FFC21A"; ctx.fill();
+  ctx.lineWidth = Math.max(1.5, T * 0.07); ctx.strokeStyle = C.tinta; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2); ctx.lineWidth = Math.max(1, T * 0.05); ctx.strokeStyle = "#E08A00"; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(-r * 0.45, -r * 0.5, r * 0.22, r * 0.6);
+  ctx.restore();
+}
+
+function dibujarTunel(b) {
+  // Bloque de esquina roto: queda un marco de hielo agrietado y se puede pasar por dentro
+  const X = OX + b.x0 * T, Y = OY + b.y0 * T, Wb = BW * T, Hb = BH * T, m = T * 0.08, g = T * 0.3, r = T * 0.22;
+  ctx.save();
+  redondo(X + m + g / 2, Y + m + g / 2, Wb - m * 2 - g, Hb - m * 2 - g, r * 0.6);
+  ctx.fillStyle = "rgba(191,243,255,.16)"; ctx.fill();
+  ctx.lineWidth = g; ctx.strokeStyle = C.hielo; ctx.stroke();
+  ctx.lineWidth = g * 0.35; ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.stroke();
+  ctx.lineWidth = Math.max(2, T * 0.1); ctx.strokeStyle = C.tinta;
+  redondo(X + m, Y + m, Wb - m * 2, Hb - m * 2, r); ctx.stroke();
+  redondo(X + m + g, Y + m + g, Wb - m * 2 - g * 2, Hb - m * 2 - g * 2, r * 0.4); ctx.stroke();
+  // grietas que salen del marco hacia dentro
+  ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = Math.max(1, T * 0.05); ctx.beginPath();
+  const sem = b.i * 7 + b.j * 13;
+  for (const [fx, fy, dx, dy] of [[0.2, 0, 0.12, 0.35], [0.75, 0, -0.1, 0.3], [1, 0.6, -0.3, 0.1], [0, 0.4, 0.28, -0.05], [0.5, 1, 0.08, -0.3]]) {
+    const x0 = X + m + g + (Wb - m * 2 - g * 2) * fx, y0 = Y + m + g + (Hb - m * 2 - g * 2) * fy, k = 1 + (sem % 3) * 0.15;
+    ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx * T * k, y0 + dy * T * k); ctx.lineTo(x0 + dx * T * k * 1.6, y0 + dy * T * k * 1.4 + T * 0.1);
+  }
+  ctx.stroke();
+  // trocitos de hielo sueltos en el suelo
+  ctx.fillStyle = C.hieloClaro; ctx.strokeStyle = C.tinta; ctx.lineWidth = 1;
+  for (const [fx, fy] of [[0.3, 0.65], [0.62, 0.38], [0.7, 0.72]]) {
+    const x0 = X + Wb * fx, y0 = Y + Hb * fy, s = T * 0.09;
+    ctx.beginPath(); ctx.moveTo(x0, y0 - s); ctx.lineTo(x0 + s, y0 + s * 0.6); ctx.lineTo(x0 - s, y0 + s * 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function dibujarBloque(b) {
-  if (b.roto) return;
+  if (b.roto) { dibujarTunel(b); return; }
   const X = OX + b.x0 * T, Y = OY + b.y0 * T, Wb = BW * T, Hb = BH * T, r = T * 0.22, m = T * 0.08;
   ctx.lineWidth = Math.max(2, T * 0.11); ctx.strokeStyle = C.tinta; ctx.lineJoin = "round";
   if (!b.abierto || b.rompe > 0) {
@@ -822,16 +877,48 @@ function empezarBonus() {
   enBonus = true; aplicarMundo(); prepararNivel();
   bloques.forEach((b) => { b.dentro = "meme"; b.meme = memeAlAzar(); });
   enemigos = []; tiempoBonus = A.segundosBonus; actualizarHUD(); actualizarObjetos();
+  const libres = [];
+  for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) if (esPasillo(x, y) && !(x === INICIO.x && y === INICIO.y)) libres.push([x, y]);
+  monedas = barajar(libres).slice(0, A.monedasBonus).map(([x, y]) => ({ x, y, fase: Math.random() * 6 }));
   cambiarEstado("intro"); temporizador = 1.8;
-  mostrarBanner("¡NIVEL BONUS!", `Sin bichos: coge todos los memes que puedas en ${A.segundosBonus} segundos`);
+  mostrarBanner("¡NIVEL BONUS!", `¡Turbo! Coge memes y monedas en ${A.segundosBonus} s`);
 }
 function acabarBonus() {
   if (estado !== "jugando") return;
   Musica.parar(); Sonido.nivel(); cambiarEstado("nivelOK"); temporizador = 2.4; bonusNivel = 0;
-  mostrarBanner(bloques.every((b) => b.abierto) ? "¡BONUS PERFECTO!" : "¡Bonus terminado!", "¡A por el siguiente nivel!");
+  mostrarBanner(bonusCompleto() ? "¡BONUS PERFECTO!" : "¡Bonus terminado!", "¡A por el siguiente nivel!");
 }
+const bonusCompleto = () => !monedas.length && bloques.every((b) => b.abierto);
+
+// ---------- GIFs de GIPHY (filtro "g": aptos para todos los públicos) ----------
+// Sin internet o si GIPHY falla, no sale nada y quedan los memes que bailan
+const Gifs = (() => {
+  let lista = [], n = 0, ocultar = 0, pidiendo = false;
+  async function cargar() {
+    if (!A.giphyClave || pidiendo || navigator.onLine === false) return;
+    pidiendo = true;
+    try {
+      const qs = barajar([...A.giphyBusquedas]).slice(0, 2);
+      const res = await Promise.all(qs.map((q) => fetch(`https://api.giphy.com/v1/gifs/search?api_key=${A.giphyClave}&q=${encodeURIComponent(q)}&limit=15&offset=${Math.floor(Math.random() * 40)}&rating=g&lang=es`)
+        .then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] }))));
+      const urls = res.flatMap((r) => (r.data || []).map((d) => d.images && d.images.fixed_height_small && (d.images.fixed_height_small.webp || d.images.fixed_height_small.url)).filter(Boolean));
+      if (urls.length) { lista = urls.map((u) => { const im = new Image(); im.src = u; return im; }); n = 0; }
+    } catch (e) { /* sin GIFs esta vez */ }
+    pidiendo = false;
+  }
+  function mostrar() {
+    const listos = lista.filter((im) => im.complete && im.naturalWidth);
+    const caja = document.getElementById("gif");
+    if (!listos.length || !caja) return;
+    caja.querySelector("img").src = listos[n++ % listos.length].src;
+    caja.hidden = false; caja.style.animation = "none"; void caja.offsetWidth; caja.style.animation = "";
+    clearTimeout(ocultar); ocultar = setTimeout(() => (caja.hidden = true), A.segundosGif * 1000);
+  }
+  return { cargar, mostrar };
+})();
+
 function nuevaPartida() {
-  enBonus = false;
+  enBonus = false; Gifs.cargar();
   nivel = 1; puntos = 0; vidas = A.vidas; Sonido.iniciar(); empezarNivel();
   $("#pantalla-titulo").hidden = true; $("#pantalla-fin").hidden = true;
 }
