@@ -171,7 +171,10 @@ const RAREZA = {
 function pegatinaMeme(ctx, m, w, h, tiempo) {
   // Pegatina de meme centrada en (0,0), de tamaño w x h
   const c = RAREZA[m.rareza] || RAREZA.comun;
-  ctx.save(); ctx.rotate(Math.sin(tiempo * 2.4 + m.texto.length) * 0.06);
+  // Las pegatinas bailan: saltitos al ritmo, balanceo y estirones
+  const fase = m.texto.length * 0.7, golpe = Math.abs(Math.sin(tiempo * 5 + fase));
+  ctx.save(); ctx.translate(0, -golpe * h * 0.14); ctx.rotate(Math.sin(tiempo * 5 + fase) * 0.14);
+  ctx.scale(1 + (1 - golpe) * 0.06, 1 - (1 - golpe) * 0.06);
   if (m.especial) { // FAAH: late y tiene rayos morados detrás
     const lat = 1 + 0.08 * Math.sin(tiempo * 9); ctx.scale(lat, lat);
     ctx.save(); ctx.rotate(-tiempo * 1.5); ctx.fillStyle = "rgba(177,92,255,.5)";
