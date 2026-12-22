@@ -77,7 +77,7 @@ const AJUSTES = {
 
   // --- Enemigos al empezar cada nivel ---
   // hasta el nivel 4, uno más por nivel; después uno más cada 2 niveles (máximo 5)
-  enemigosAlEmpezar: (nivel) => (nivel <= 4 ? nivel : Math.min(4 + Math.floor((nivel - 4) / 2), 5)),
+  enemigosAlEmpezar: (nivel) => (nivel <= 4 ? Math.max(2, nivel) : Math.min(4 + Math.floor((nivel - 4) / 2), 5)),
 
   // --- Tipos de enemigo (aparecen según el glaciar) ---
   //   persigue: probabilidad de ir a por ti en cada cruce (0 a 1)
