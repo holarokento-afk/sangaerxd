@@ -30,8 +30,8 @@ const AJUSTES = {
   //   icono: un emoji (opcional) · texto: lo que pone · rareza: comun, raro, epico o legendario
   //   Los puntos salen de la rareza (ver "puntosMeme"). Puedes añadir, quitar o cambiar los que quieras.
   memes: [
-    { icono: "😂", texto: "ME MEO", rareza: "comun" },
-    { icono: "🤣", texto: "ME MUERO", rareza: "comun" },
+    { icono: "🧠", texto: "BRAINROT", rareza: "comun" },
+    { icono: "🦈", texto: "TRALALERO", rareza: "comun" },
     { icono: "🤡", texto: "PAYASO", rareza: "comun" },
     { icono: "", texto: "LOL", rareza: "comun" },
     { icono: "", texto: "OMG", rareza: "comun" },
@@ -39,6 +39,7 @@ const AJUSTES = {
     { icono: "😳", texto: "¿QUÉ?", rareza: "comun" },
     { icono: "🦆", texto: "CUAC", rareza: "comun" },
     { icono: "🗿", texto: "MOAI", rareza: "raro" },
+    { icono: "🥁", texto: "TUNG TUNG SAHUR", rareza: "raro" },
     { icono: "", texto: "GG", rareza: "raro" },
     { icono: "", texto: "F", rareza: "raro" },
     { icono: "", texto: "NOOB", rareza: "raro" },
@@ -51,6 +52,7 @@ const AJUSTES = {
     { icono: "😏", texto: "RIZZ", rareza: "epico" },
     { icono: "🔥", texto: "ON FIRE", rareza: "epico" },
     { icono: "👑", texto: "REY", rareza: "epico" },
+    { icono: "☕", texto: "BALLERINA CAPPUCCINA", rareza: "epico" },
     { icono: "😩", texto: "FAAH", rareza: "epico", especial: true, siempre: true }, // se turna con SIX SEVEN, con efecto especial
     { icono: "", texto: "XD", rareza: "legendario" },
   ],
@@ -66,11 +68,16 @@ const AJUSTES = {
   velocidadEnemigoBase: 2.4,
   relojDesdeNivel: 3,         // desde este nivel, una caja tiene el reloj que congela el tiempo
   segundosCongelado: 5,       // cuánto dura el tiempo congelado
-  subidaPorNivel: 0.18,       // cuánto más rápidos van los enemigos en cada nivel
-  velocidadEnemigoMax: 4.3,
+  subidaPorNivel: 0.09,       // cuánto más rápidos van los enemigos en cada nivel
+  velocidadEnemigoMax: 3.6,
+  relojesDesdeNivel5: 2,      // desde el nivel 5 hay 2 relojes
+  vidaExtraCada: 2,           // una vida extra cada 2 niveles superados
+  bonusCada: 4,               // después de cada 4 niveles, nivel bonus sin bichos
+  segundosBonus: 20,
 
   // --- Enemigos al empezar cada nivel ---
-  enemigosAlEmpezar: (nivel) => Math.min(nivel, 6),   // uno más en cada nivel (máximo 6)
+  // hasta el nivel 4, uno más por nivel; después uno más cada 2 niveles (máximo 5)
+  enemigosAlEmpezar: (nivel) => (nivel <= 4 ? nivel : Math.min(4 + Math.floor((nivel - 4) / 2), 5)),
 
   // --- Tipos de enemigo (aparecen según el glaciar) ---
   //   persigue: probabilidad de ir a por ti en cada cruce (0 a 1)
