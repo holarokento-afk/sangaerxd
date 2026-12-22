@@ -411,7 +411,8 @@ function actualizar(dt) {
 
   if (estado === "intro") {
     temporizador -= dt;
-    if (temporizador <= 0) cambiarEstado("jugando");
+    if (cuentaAtras) $("#banner-s").textContent = temporizador > 0.2 ? `¡Prepárate! ${Math.ceil(temporizador)}` : "¡YA!";
+    if (temporizador <= 0) { cuentaAtras = false; cambiarEstado("jugando"); }
     return;
   }
   if (estado === "muerto" || estado === "nivelOK") {
@@ -992,12 +993,22 @@ const Gifs = (() => {
 function pantallaCompleta() {
   // En el móvil: pantalla completa, sin la barra de Android ni la del navegador
   const d = document.documentElement;
-  if (document.fullscreenElement || !d.requestFullscreen || !matchMedia("(pointer: coarse)").matches) return;
+  if (document.fullscreenElement || !d.requestFullscreen || !matchMedia("(pointer: coarse)").matches) return false;
+  usaPantallaCompleta = true;
   d.requestFullscreen({ navigationUI: "hide" }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("portrait").catch(() => {})).catch(() => {});
+  return true;
+}
+let usaPantallaCompleta = false, cuentaAtras = false;
+// Si se sale de pantalla completa jugando (botón atrás, otra app...), pausamos para recuperarla al seguir
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && usaPantallaCompleta && estado === "jugando") alternarPausa(); });
+function empezarCuenta(titulo, seg) {
+  // Cuenta atrás antes de jugar: da tiempo a que se vaya el aviso de pantalla completa de Android
+  cambiarEstado("intro"); temporizador = seg; cuentaAtras = true;
+  mostrarBanner(titulo, `¡Prepárate! ${Math.ceil(seg)}`);
 }
 function nuevaPartida() {
-  enBonus = false; Gifs.cargar(); pantallaCompleta();
-  nivel = 1; puntos = 0; vidas = A.vidas; Sonido.iniciar(); empezarNivel();
+  enBonus = false; Gifs.cargar(); const entra = pantallaCompleta();
+  nivel = 1; puntos = 0; vidas = A.vidas; Sonido.iniciar(); empezarNivel(); if (entra) { temporizador = 3; cuentaAtras = true; }
   $("#pantalla-titulo").hidden = true; $("#pantalla-fin").hidden = true;
 }
 
@@ -1074,7 +1085,10 @@ lienzo.addEventListener("pointerup", finToque); lienzo.addEventListener("pointer
 
 function alternarPausa() {
   if (estado === "jugando") cambiarEstado("pausa");
-  else if (estado === "pausa") cambiarEstado("jugando");
+  else if (estado === "pausa") {
+    // Al seguir, recupera la pantalla completa y da 3 segundos para prepararse
+    if (pantallaCompleta()) empezarCuenta("¡Seguimos!", 3); else empezarCuenta("¡Seguimos!", 1.5);
+  }
 }
 $("#btn-jugar").addEventListener("click", nuevaPartida);
 $("#btn-otra").addEventListener("click", nuevaPartida);
