@@ -82,8 +82,8 @@ const Personajes = {
     ctx.save(); ctx.translate(0, -b * t);
     // pies y brazos
     for (const s of [-1, 1]) {
-      elipse(ctx, s * 0.17 * t, 0.43 * t, 0.12 * t, 0.07 * t); trazo(ctx, t, "#8FA9C9");
-      elipse(ctx, s * 0.42 * t, (0.12 + Math.sin(paso + s) * 0.05) * t, 0.1 * t, 0.17 * t, s * 0.4); trazo(ctx, t, "#E9F2FF");
+      elipse(ctx, s * 0.17 * t, 0.43 * t, 0.12 * t, 0.07 * t); trazo(ctx, t, "#A31F1F");
+      elipse(ctx, s * 0.42 * t, (0.12 + Math.sin(paso + s) * 0.05) * t, 0.1 * t, 0.17 * t, s * 0.4); trazo(ctx, t, "#FF3B3B");
     }
     // cuernitos
     for (const s of [-1, 1]) {
@@ -95,16 +95,16 @@ const Personajes = {
       const a = (k / 24) * Math.PI * 2, r = (k % 2 ? 0.4 : 0.45) * t;
       ctx.lineTo(Math.cos(a) * r, 0.02 * t + Math.sin(a) * r * 1.02);
     }
-    ctx.closePath(); trazo(ctx, t, "#E9F2FF");
+    ctx.closePath(); trazo(ctx, t, "#FF3B3B");
     if (mira !== "arriba") {
       // cara azul
-      elipse(ctx, m[0] * 0.04 * t, -0.04 * t, 0.27 * t, 0.24 * t); trazo(ctx, t, "#7FB2FF");
+      elipse(ctx, m[0] * 0.04 * t, -0.04 * t, 0.27 * t, 0.24 * t); trazo(ctx, t, "#FFD1C2");
       ojos(ctx, t, m[0], m, 0.07, 0.085, 0.11, -0.1, 1);
       // bocaza con dientes
       ctx.beginPath(); ctx.ellipse(m[0] * 0.04 * t, 0.08 * t, 0.14 * t, 0.07 * t, 0, 0, Math.PI); ctx.closePath(); trazo(ctx, t, "#5A1F3A");
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo((m[0] * 0.04 + s * 0.09) * t, 0.08 * t); ctx.lineTo((m[0] * 0.04 + s * 0.06) * t, 0.13 * t); ctx.lineTo((m[0] * 0.04 + s * 0.03) * t, 0.08 * t); ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill(); }
     } else {
-      for (const [x, y] of [[-0.15, -0.05], [0.12, 0.1], [0, -0.2]]) { elipse(ctx, x * t, y * t, 0.05 * t, 0.03 * t); ctx.fillStyle = "#C9D9F0"; ctx.fill(); }
+      for (const [x, y] of [[-0.15, -0.05], [0.12, 0.1], [0, -0.2]]) { elipse(ctx, x * t, y * t, 0.05 * t, 0.03 * t); ctx.fillStyle = "#FF8A8A"; ctx.fill(); }
     }
     ctx.restore();
   },
