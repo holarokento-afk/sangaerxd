@@ -41,7 +41,7 @@ let estado = "titulo";      // titulo | jugando | pausa | muerto | nivelOK | fin
 let nivel = 1, puntos = 0, vidas = A.vidas, record = leerRecord();
 let huellas, bloques, jugador, enemigos, tieneLlave, tieneHuevo, tieneBola, puertaAbierta;
 let tiempo = 0, temporizador = 0, invulnerable = 0, particulas = [], textos = [], sacudida = 0;
-let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0, congelado = 0, enBonus = false, tiempoBonus = 0, vidaGanada = false, monedas = [];
+let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0, congelado = 0, enBonus = false, tiempoBonus = 0, vidaGanada = false, monedas = [], anillos = [], combo = 0, comboT = 0, imanT = 0, monedaX2 = false;
 const teclas = []; // direcciones pulsadas, la última manda
 
 const glaciar = () => Math.ceil(nivel / A.nivelesPorGlaciar);
@@ -76,8 +76,8 @@ function prepararNivel() {
     v.slice(0, n).forEach((b) => (b.dentro = "reloj"));
   }
   congelado = 0; rotas.clear(); monedas = [];
-  // Solo 2 de las 4 esquinas, al azar, se convierten en túnel al abrirlas
-  barajar(bloques.filter((b) => (b.i === 0 || b.i === NX - 1) && (b.j === 0 || b.j === NY - 1))).slice(0, 2).forEach((b) => (b.atajo = true));
+  // Las 4 esquinas se convierten en túnel al abrirlas
+  bloques.filter((b) => (b.i === 0 || b.i === NX - 1) && (b.j === 0 || b.j === NY - 1)).forEach((b) => (b.atajo = true));
   tieneLlave = tieneHuevo = tieneBola = puertaAbierta = false;
   particulas = []; textos = []; voladores = []; caminoPuerta = []; aviso = 0;
   colocarPersonajes(true);
@@ -206,13 +206,6 @@ function primerPasoHacia(sx, sy, tx, ty) {
 
 // ---------- Reglas ----------
 function alEntrarJugador(e) {
-  if (enBonus && monedas.length) {
-    const k = monedas.findIndex((m) => m.x === e.x && m.y === e.y);
-    if (k >= 0) {
-      monedas.splice(k, 1); Sonido.moneda(); chispas(e.x, e.y, C.amarillo, 8); sumar(A.puntosMoneda, e.x, e.y);
-      if (!monedas.length) { sumar(A.puntosTodasMonedas, e.x, e.y, "¡TODAS!"); confeti(e.x, e.y, 30); mostrarAviso("¡TODAS LAS MONEDAS!", `+${A.puntosTodasMonedas} puntos`, 1.1); }
-    }
-  }
   if (e.y === 0 && e.x === PUERTA_X) { ganarNivel(); return; }
   if (!huellas[e.y][e.x]) { huellas[e.y][e.x] = 1; }
   Sonido.paso();
@@ -234,13 +227,23 @@ function romperBloque(b) {
 
 function abrirBloque(b) {
   b.abierto = true; b.anim = 0; b.rompe = 0.22;
-  // 2 esquinas al azar se convierten en túnel al poco de abrirlas: se puede pasar por dentro
+  // Las esquinas se convierten en túnel al poco de abrirlas: se puede pasar por dentro
   if (b.atajo) setTimeout(() => romperBloque(b), 1400);
   const cx = b.x0 + BW / 2 - 0.5, cy = b.y0 + BH / 2 - 0.5;
   Sonido.crack(); sacudida = Math.max(sacudida, 0.18);
   setTimeout(() => esquirlas(b), 220);
   const despues = (f) => setTimeout(f, 230);
   switch (b.dentro) {
+    case "pinata": case "iman": case "x2": {
+      // Cajas del bonus: piñatas de hielo que lanzan monedas
+      confeti(cx, cy, 30); chispas(cx, cy, C.amarillo, 20); sacudida = Math.max(sacudida, 0.3); despues(Sonido.pinata);
+      sumar(A.puntosPinata * glaciar(), cx, cy, b.dentro === "pinata" ? "¡PIÑATA!" : null);
+      const huecos = barajar(b.borde.filter(([x, y]) => !monedas.some((mm) => mm.x === x && mm.y === y))).slice(0, A.monedasPinata);
+      huecos.forEach(([x, y], q) => monedas.push({ x, y, fase: Math.random() * 6, fx: cx, fy: cy, vuelo: -q * 0.06 }));
+      if (b.dentro === "iman") { imanT = A.segundosIman; Sonido.iman(); mostrarAviso("¡IMÁN!", "Todas las monedas vienen hacia ti", 1.1); }
+      if (b.dentro === "x2") { monedaX2 = true; destello = Math.max(destello, 0.3); mostrarAviso("¡MONEDAS x2!", "Cada moneda vale el doble", 1.1); }
+      break;
+    }
     case "meme": {
       const m = b.meme, pts = (A.puntosMeme[m.rareza] || 100) * glaciar();
       sumar(pts, cx, cy, `¡${m.texto}!`);
@@ -389,6 +392,7 @@ function actualizar(dt) {
   sacudida = Math.max(0, sacudida - dt); destello = Math.max(0, destello - dt * 1.4); destelloMorado = Math.max(0, destelloMorado - dt * 0.9);
   for (const o of ondas) { if (o.retraso > 0) o.retraso -= dt; else o.r += dt * 9; }
   ondas = ondas.filter((o) => o.r < 9);
+  anillos = anillos.filter((o) => (o.vida -= dt) > 0);
   particulas = particulas.filter((p) => (p.vida -= dt) > 0);
   particulas.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * (p.g ?? 1) * dt; if (p.vr) p.rot += p.vr * dt; });
   voladores = voladores.filter((v) => {
@@ -423,6 +427,7 @@ function actualizar(dt) {
 
   invulnerable = Math.max(0, invulnerable - dt);
   if (enBonus && ((tiempoBonus -= dt) <= 0 || bonusCompleto())) { acabarBonus(); return; }
+  if (enBonus) actualizarMonedas(dt);
   // Jugador: si sueltas, se para al llegar al centro de la casilla
   if (teclas.length || jugador.prog > 0) {
     if (jugador.prog > 0 && jugador.dir && teclas.length && teclas[teclas.length - 1] === OPUESTA[jugador.dir]) {
@@ -479,8 +484,20 @@ function dibujar() {
   dibujarMuro();
   dibujarSuelo();
   dibujarAlfombra();
-  if (enBonus) monedas.forEach(dibujarMoneda);
   bloques.forEach(dibujarBloque);
+  if (enBonus) {
+    monedas.forEach(dibujarMoneda);
+    for (const o of anillos) { // destello dorado al coger una moneda
+      const k = 1 - o.vida / 0.4;
+      ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = C.amarillo; ctx.lineWidth = T * 0.12 * (1 - k) + 1;
+      ctx.beginPath(); ctx.arc(px(o.x), py(o.y), T * (0.3 + k * 0.9), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    if (imanT > 0) { // aura del imán alrededor del pingüino
+      const [jx, jy] = posicion(jugador);
+      ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * Math.sin(tiempo * 20); ctx.strokeStyle = C.rosa; ctx.lineWidth = T * 0.08;
+      ctx.beginPath(); ctx.arc(px(jx), py(jy), T * (0.7 + 0.15 * Math.sin(tiempo * 12)), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+  }
   Gifs.colocar();
   if (puertaAbierta && estado === "jugando") dibujarIndicadorPuerta();
   enemigos.forEach(dibujarEnemigo);
@@ -654,9 +671,15 @@ function dibujarSuelo() {
   }
 }
 
+const EMOJI_CAJA = { pinata: "🪅", iman: "🧲", x2: "⭐" };
 function dibujarMoneda(m) {
-  const r = T * 0.3, giro = Math.max(0.15, Math.abs(Math.cos(tiempo * 3 + m.fase)));
-  ctx.save(); ctx.translate(px(m.x), py(m.y) + Math.sin(tiempo * 4 + m.fase) * T * 0.06); ctx.scale(giro, 1);
+  let x = m.x, y = m.y, r = T * 0.3, giro = Math.max(0.15, Math.abs(Math.cos(tiempo * 3 + m.fase)));
+  if (m.vuelo !== undefined && m.vuelo < 1) { // vuela en arco desde la piñata
+    if (m.vuelo < 0) return;
+    const t = m.vuelo; x = m.fx + (m.x - m.fx) * t; y = m.fy + (m.y - m.fy) * t - Math.sin(t * Math.PI) * 1.6; giro = Math.abs(Math.cos(t * 12));
+  }
+  if (monedaX2) r *= 1.12;
+  ctx.save(); ctx.translate(px(x), py(y) + Math.sin(tiempo * 4 + m.fase) * T * 0.06); ctx.scale(giro, 1);
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = "#FFC21A"; ctx.fill();
   ctx.lineWidth = Math.max(1.5, T * 0.07); ctx.strokeStyle = C.tinta; ctx.stroke();
   ctx.beginPath(); ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2); ctx.lineWidth = Math.max(1, T * 0.05); ctx.strokeStyle = "#E08A00"; ctx.stroke();
@@ -754,7 +777,12 @@ function dibujarBloque(b) {
   const esc = 0.5 + 0.5 * easeOutBack(b.anim);
   const cx = X + Wb / 2, cy = Y + Hb / 2;
   ctx.save(); ctx.translate(cx, cy); ctx.scale(esc, esc);
-  Iconos[b.dentro] && Iconos[b.dentro](ctx, T * 2.1, tiempo, b);
+  if (Iconos[b.dentro]) Iconos[b.dentro](ctx, T * 2.1, tiempo, b);
+  else if (EMOJI_CAJA[b.dentro]) { // cajas del bonus
+    ctx.rotate(Math.sin(tiempo * 6 + b.i) * 0.15); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `${Math.round(T * 1.1)}px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.fillText(EMOJI_CAJA[b.dentro], 0, 0);
+  }
   ctx.restore();
 }
 function dibujarMecha(b, L, Tp, Ab, Al) {
@@ -875,19 +903,48 @@ function empezarNivel() {
 function empezarBonus() {
   // Nivel bonus: sin bichos, todas las cajas con memes y 20 segundos para coger los que puedas
   enBonus = true; aplicarMundo(); prepararNivel();
-  bloques.forEach((b) => { b.dentro = "meme"; b.meme = memeAlAzar(); });
+  bloques.forEach((b) => { b.dentro = "pinata"; b.meme = null; });
+  const dos = barajar(bloques.slice()); dos[0].dentro = "iman"; dos[1].dentro = "x2";
+  combo = 0; comboT = 0; imanT = 0; monedaX2 = false; anillos = [];
   enemigos = []; tiempoBonus = A.segundosBonus; actualizarHUD(); actualizarObjetos();
   const libres = [];
   for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) if (esPasillo(x, y) && !(x === INICIO.x && y === INICIO.y)) libres.push([x, y]);
   monedas = barajar(libres).slice(0, A.monedasBonus).map(([x, y]) => ({ x, y, fase: Math.random() * 6 }));
   cambiarEstado("intro"); temporizador = 1.8;
-  mostrarBanner("¡NIVEL BONUS!", `¡Turbo! Coge memes y monedas en ${A.segundosBonus} s`);
+  mostrarBanner("¡NIVEL BONUS!", `¡Turbo! Rompe piñatas y coge monedas · ${A.segundosBonus} s`);
 }
 function acabarBonus() {
   if (estado !== "jugando") return;
   Musica.parar(); Sonido.nivel(); cambiarEstado("nivelOK"); temporizador = 2.4; bonusNivel = 0;
   mostrarBanner(bonusCompleto() ? "¡BONUS PERFECTO!" : "¡Bonus terminado!", "¡A por el siguiente nivel!");
 }
+function actualizarMonedas(dt) {
+  comboT += dt; if (comboT > 0.8) combo = 0;
+  if (imanT > 0) imanT -= dt;
+  const [jx, jy] = posicion(jugador);
+  for (let k = monedas.length - 1; k >= 0; k--) {
+    const m = monedas[k];
+    if (m.vuelo !== undefined && m.vuelo < 1) { m.vuelo += dt / 0.55; continue; } // aún vuela desde la piñata
+    if (imanT > 0 && Math.hypot(jx - m.x, jy - m.y) < A.radioIman) { // el imán arrastra las cercanas hacia el pingüino
+      const dx = jx - m.x, dy = jy - m.y, d = Math.hypot(dx, dy) || 1, v = Math.min(d, (8 + 10 * (1 - imanT / A.segundosIman)) * dt);
+      m.x += (dx / d) * v; m.y += (dy / d) * v;
+    }
+    if (Math.abs(m.x - jx) < 0.6 && Math.abs(m.y - jy) < 0.6) cogerMoneda(k, m);
+  }
+}
+function cogerMoneda(k, m) {
+  monedas.splice(k, 1);
+  combo++; comboT = 0;
+  const nivelCombo = Math.min(1 + Math.floor((combo - 1) / 3), 5), mult = nivelCombo * (monedaX2 ? 2 : 1), pts = A.puntosMoneda * mult;
+  Sonido.moneda(combo);
+  anillos.push({ x: m.x, y: m.y, vida: 0.4 });
+  chispas(m.x, m.y, C.amarillo, 12); chispas(m.x, m.y, "#FFFFFF", 5);
+  sumar(pts, m.x, m.y - 0.3, nivelCombo >= 2 ? `COMBO x${nivelCombo}` : null);
+  if (!monedas.length && bloques.every((b) => b.abierto)) {
+    sumar(A.puntosTodasMonedas, m.x, m.y, "¡TODAS!"); confeti(m.x, m.y, 30);
+  }
+}
+
 const bonusCompleto = () => !monedas.length && bloques.every((b) => b.abierto);
 
 // ---------- GIFs de GIPHY (filtro "g": aptos para todos los públicos) ----------
@@ -932,8 +989,14 @@ const Gifs = (() => {
   return { cargar, siguiente, colocar };
 })();
 
+function pantallaCompleta() {
+  // En el móvil: pantalla completa, sin la barra de Android ni la del navegador
+  const d = document.documentElement;
+  if (document.fullscreenElement || !d.requestFullscreen || !matchMedia("(pointer: coarse)").matches) return;
+  d.requestFullscreen({ navigationUI: "hide" }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("portrait").catch(() => {})).catch(() => {});
+}
 function nuevaPartida() {
-  enBonus = false; Gifs.cargar();
+  enBonus = false; Gifs.cargar(); pantallaCompleta();
   nivel = 1; puntos = 0; vidas = A.vidas; Sonido.iniciar(); empezarNivel();
   $("#pantalla-titulo").hidden = true; $("#pantalla-fin").hidden = true;
 }
