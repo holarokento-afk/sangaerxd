@@ -37,7 +37,7 @@ const AJUSTES = {
     { icono: "", texto: "OMG", rareza: "comun" },
     { icono: "", texto: "BRUH", rareza: "comun" },
     { icono: "😳", texto: "¿QUÉ?", rareza: "comun" },
-    { icono: "🦆", texto: "CUAC", rareza: "comun" },
+    { icono: "🐊", texto: "BOMBARDIRO", rareza: "comun" },
     { icono: "🗿", texto: "MOAI", rareza: "raro" },
     { icono: "🥁", texto: "TUNG TUNG SAHUR", rareza: "raro" },
     { icono: "", texto: "GG", rareza: "raro" },
@@ -74,6 +74,15 @@ const AJUSTES = {
   vidaExtraCada: 2,           // una vida extra cada 2 niveles superados
   bonusCada: 4,               // después de cada 4 niveles, nivel bonus sin bichos
   segundosBonus: 20,
+  velocidadBonus: 1.8,        // en el bonus el pingüino va casi el doble de rápido
+  monedasBonus: 30,           // monedas repartidas por los pasillos en el bonus
+  puntosMoneda: 50,
+  puntosTodasMonedas: 500,
+
+  // --- GIFs de GIPHY (solo aptos para todos los públicos: rating "g") ---
+  giphyClave: "9tS39RV3Qw7rzIyngp2jWtPELTuHdQku",
+  giphyBusquedas: ["dance party", "happy dance", "celebration", "funny animals", "penguin", "cat dance", "dog dance", "victory", "party time", "excited"],
+  segundosGif: 1.6,
 
   // --- Enemigos al empezar cada nivel ---
   // hasta el nivel 4, uno más por nivel; después uno más cada 2 niveles (máximo 5)
