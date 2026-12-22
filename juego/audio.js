@@ -44,6 +44,7 @@ const Sonido = (() => {
     crack() { ruido(0.09, 0.32); nota(1800, 0.06, "square", 0.08, 0, 0.4); nota(900, 0.08, "square", 0.06, 0.03, 0.5); },
     llave() { [1047, 1319, 1568, 2093].forEach((f, k) => nota(f, 0.14, "square", 0.12, k * 0.06)); nota(2637, 0.3, "triangle", 0.1, 0.24); },
     ting() { nota(2093, 0.12, "triangle", 0.14); nota(3136, 0.2, "triangle", 0.08, 0.05); },
+    moneda() { nota(1568, 0.05, "square", 0.1); nota(2093, 0.12, "square", 0.1, 0.05); },
     pez() { nota(988, 0.07, "square", 0.12); nota(1319, 0.12, "square", 0.12, 0.07); },
     objeto() { [523, 659, 784, 1047].forEach((f, k) => nota(f, 0.12, "square", 0.13, k * 0.07)); },
     vacio() { nota(220, 0.12, "triangle", 0.2, 0, 0.6); },
