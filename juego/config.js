@@ -74,8 +74,12 @@ const AJUSTES = {
   vidaExtraCada: 2,           // una vida extra cada 2 niveles superados
   bonusCada: 4,               // después de cada 4 niveles, nivel bonus sin bichos
   segundosBonus: 20,
-  velocidadBonus: 1.8,        // en el bonus el pingüino va casi el doble de rápido
-  monedasBonus: 30,           // monedas repartidas por los pasillos en el bonus
+  velocidadBonus: 2.2,        // en el bonus el pingüino va a más del doble de velocidad
+  monedasBonus: 40,           // monedas repartidas por los pasillos al empezar el bonus
+  monedasPinata: 5,           // monedas que lanza cada piñata del bonus
+  puntosPinata: 100,
+  segundosIman: 3,
+  radioIman: 5,               // casillas alrededor del pingüino que alcanza el imán
   puntosMoneda: 50,
   puntosTodasMonedas: 500,
 
@@ -86,7 +90,7 @@ const AJUSTES = {
 
   // --- Enemigos al empezar cada nivel ---
   // hasta el nivel 4, uno más por nivel; después uno más cada 2 niveles (máximo 5)
-  enemigosAlEmpezar: (nivel) => (nivel <= 4 ? Math.max(2, nivel) : Math.min(4 + Math.floor((nivel - 4) / 2), 5)),
+  enemigosAlEmpezar: (nivel) => (nivel <= 4 ? Math.max(2, nivel) : nivel <= 6 ? nivel - 1 : 6),
 
   // --- Tipos de enemigo (aparecen según el glaciar) ---
   //   persigue: probabilidad de ir a por ti en cada cruce (0 a 1)
