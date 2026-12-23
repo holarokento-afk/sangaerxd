@@ -28,7 +28,7 @@ const MIRADA = { arriba: [0, -1], abajo: [0, 1], izquierda: [-1, 0], derecha: [1
 
 const Personajes = {
   // ---------- El pingüino de SANGAER ----------
-  pinguino(ctx, t, mira = "abajo", paso = 0, muerto = false) {
+  pinguino(ctx, t, mira = "abajo", paso = 0, muerto = false, navidad = false) {
     const m = MIRADA[mira] || [0, 1];
     const bal = Math.sin(paso) * 0.12;
     ctx.save(); ctx.rotate(muerto ? Math.PI * 0.5 : bal);
@@ -44,10 +44,19 @@ const Personajes = {
       ctx.beginPath(); ctx.moveTo((m[0] * 0.08 - 0.08) * t, 0.0); ctx.lineTo((m[0] * 0.08 + 0.08) * t, 0.0); ctx.lineTo(m[0] * 0.12 * t, 0.11 * t); ctx.closePath(); trazo(ctx, t, "#FF8A1F");
       for (const s of [-1, 1]) { elipse(ctx, s * 0.22 * t, 0.03 * t, 0.05 * t, 0.03 * t); ctx.fillStyle = "rgba(255,79,163,.6)"; ctx.fill(); }
     }
-    // gorro naranja
-    ctx.beginPath(); ctx.moveTo(-0.3 * t, -0.27 * t); ctx.quadraticCurveTo(0, -0.72 * t, 0.3 * t, -0.27 * t); ctx.closePath(); trazo(ctx, t, "#FF8A1F");
-    ctx.beginPath(); ctx.roundRect(-0.33 * t, -0.33 * t, 0.66 * t, 0.12 * t, 0.06 * t); trazo(ctx, t, "#FFD23F");
-    elipse(ctx, 0, -0.58 * t, 0.08 * t, 0.08 * t); trazo(ctx, t, "#FFD23F");
+    if (navidad) {
+      // gorro de Papá Noel, con la punta caída hacia un lado
+      const cae = Math.sin(paso) * 0.03;
+      ctx.beginPath(); ctx.moveTo(-0.3 * t, -0.27 * t); ctx.quadraticCurveTo(-0.08 * t, -0.86 * t, (0.4 + cae) * t, -0.62 * t);
+      ctx.quadraticCurveTo(0.2 * t, -0.5 * t, 0.3 * t, -0.27 * t); ctx.closePath(); trazo(ctx, t, "#E8283A");
+      ctx.beginPath(); ctx.roundRect(-0.35 * t, -0.35 * t, 0.7 * t, 0.14 * t, 0.07 * t); trazo(ctx, t, "#FFFFFF");
+      elipse(ctx, (0.42 + cae) * t, -0.6 * t, 0.09 * t, 0.09 * t); trazo(ctx, t, "#FFFFFF");
+    } else {
+      // gorro naranja
+      ctx.beginPath(); ctx.moveTo(-0.3 * t, -0.27 * t); ctx.quadraticCurveTo(0, -0.72 * t, 0.3 * t, -0.27 * t); ctx.closePath(); trazo(ctx, t, "#FF8A1F");
+      ctx.beginPath(); ctx.roundRect(-0.33 * t, -0.33 * t, 0.66 * t, 0.12 * t, 0.06 * t); trazo(ctx, t, "#FFD23F");
+      elipse(ctx, 0, -0.58 * t, 0.08 * t, 0.08 * t); trazo(ctx, t, "#FFD23F");
+    }
     ctx.restore();
   },
 
