@@ -1112,14 +1112,14 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && est
     const r = joy.getBoundingClientRect(), radio = (r.width - bola.offsetWidth) / 2;
     let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
     const dist = Math.hypot(dx, dy), ax = Math.abs(dx), ay = Math.abs(dy);
-    if (dist < radio * 0.35) { // zona muerta: la bola apenas se mueve
-      const k = 0.35; bola.style.setProperty("--x", dx * k + "px"); bola.style.setProperty("--y", dy * k + "px");
+    if (dist < radio * 0.22) { // zona muerta: la bola apenas se mueve
+      const k = 0.5; bola.style.setProperty("--x", dx * k + "px"); bola.style.setProperty("--y", dy * k + "px");
       return ponerDirs([]);
     }
     const actual = dirs[0], ejeActual = actual === "izquierda" || actual === "derecha" ? "h" : actual ? "v" : null;
     let eje = ax > ay ? "h" : "v";
-    if (ejeActual === "h" && ay < ax * 1.6) eje = "h";
-    else if (ejeActual === "v" && ax < ay * 1.6) eje = "v";
+    if (ejeActual === "h" && ay < ax * 1.25) eje = "h";
+    else if (ejeActual === "v" && ax < ay * 1.25) eje = "v";
     const d = eje === "h" ? (dx > 0 ? "derecha" : "izquierda") : (dy > 0 ? "abajo" : "arriba");
     // La bola se queda encajada en el eje elegido: se ve claro hacia dónde vas
     const largo = Math.min(dist, radio);
