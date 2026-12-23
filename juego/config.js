@@ -72,8 +72,10 @@ const AJUSTES = {
   velocidadEnemigoMax: 3.6,
   relojesDesdeNivel5: 2,      // desde el nivel 5 hay 2 relojes
   vidaExtraCada: 2,           // una vida extra cada 2 niveles superados
-  bonusCada: 4,               // después de cada 4 niveles, nivel bonus sin bichos
+  bonusCada: 3,               // después de cada 3 niveles, nivel bonus sin bichos
   segundosBonus: 20,
+  atajosPorNivel: 3,          // bloques al azar que se convierten en túnel al rodearlos
+  velocidadCongelado: 1.5,    // con el tiempo congelado, el pingüino va más rápido
   velocidadBonus: 2.2,        // en el bonus el pingüino va a más del doble de velocidad
   monedasBonus: 40,           // monedas repartidas por los pasillos al empezar el bonus
   monedasPinata: 5,           // monedas que lanza cada piñata del bonus
@@ -117,6 +119,13 @@ const AJUSTES = {
       nieve: "#E1E8F7", nieveSombra: "#C6D1E9", huella: "#7D8BB0", hielo: "#9DB4F5", hieloClaro: "#D9E2FC", hieloOscuro: "#5470D0", abierto: "#0E1638" },
     { nombre: "Cueva de cristal", cielo: "cristales", fondo: "#062A2E", muro: ["#08343A", "#13666F"],
       nieve: "#ECFBFA", nieveSombra: "#CBEFEC", huella: "#6FB5B0", hielo: "#86ECE7", hieloClaro: "#D8FBF9", hieloOscuro: "#22B3AC", abierto: "#0B3A3F" },
+  ],
+  // Mundos de Navidad: salen del 1 de diciembre al 7 de enero (niveles 1 y 4 de cada vuelta)
+  mundosNavidad: [
+    { nombre: "Polo Norte", cielo: "guirnalda", navidad: true, fondo: "#2E0A12", muro: ["#4A0F1C", "#1E5634"],
+      nieve: "#FFF8F5", nieveSombra: "#F2DEDE", huella: "#C99191", hielo: "#9FE6B8", hieloClaro: "#E3FAEC", hieloOscuro: "#3FAE6E", abierto: "#3A1018" },
+    { nombre: "Noche de Navidad", cielo: "estrella", navidad: true, fondo: "#080E2C", muro: ["#0A1238", "#24326F"],
+      nieve: "#EEF2FF", nieveSombra: "#D3DBF2", huella: "#8C97BD", hielo: "#F5D98A", hieloClaro: "#FFF4D6", hieloOscuro: "#D4A63A", abierto: "#121A44" },
   ],
 
   // --- Colores ---
