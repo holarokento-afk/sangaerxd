@@ -41,15 +41,18 @@ let estado = "titulo";      // titulo | jugando | pausa | muerto | nivelOK | fin
 let nivel = 1, puntos = 0, vidas = A.vidas, record = leerRecord();
 let huellas, bloques, jugador, enemigos, tieneLlave, tieneHuevo, tieneBola, puertaAbierta;
 let tiempo = 0, temporizador = 0, invulnerable = 0, particulas = [], textos = [], sacudida = 0;
-let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0, congelado = 0, enBonus = false, tiempoBonus = 0, vidaGanada = false, monedas = [], anillos = [], combo = 0, comboT = 0, imanT = 0, monedaX2 = false;
+let voladores = [], aviso = 0, bonusNivel = 0, caminoPuerta = [], destello = 0, ondas = [], destelloMorado = 0, congelado = 0, enBonus = false, tiempoBonus = 0, vidaGanada = false, monedas = [], anillos = [], combo = 0, comboT = 0, imanT = 0, monedaX2 = false, rachaCajas = 0, ultimaCaja = -9;
 const teclas = []; // direcciones pulsadas, la última manda
 
 const glaciar = () => Math.ceil(nivel / A.nivelesPorGlaciar);
 const nivelEnGlaciar = () => ((nivel - 1) % A.nivelesPorGlaciar) + 1;
-const mundo = () => A.mundos[(nivel - 1) % A.mundos.length];
+const esNavidad = () => { const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 7); };
+const listaMundos = () => (esNavidad() && A.mundosNavidad
+  ? [A.mundosNavidad[0], ...A.mundos.slice(0, 2), A.mundosNavidad[1], ...A.mundos.slice(2)] : A.mundos);
+const mundo = () => { const l = listaMundos(); return l[(nivel - 1) % l.length]; };
 function aplicarMundo() {
   // Cambia los colores del tablero y del fondo de la página al mundo de este nivel
-  Object.assign(C, mundo());
+  const mu = mundo(); Object.assign(C, mu); C.navidad = !!mu.navidad;
   document.body.style.background = `radial-gradient(circle at 50% 0, ${C.muro[1]}, ${C.fondo} 60%)`;
 }
 const velEnemigo = () => Math.min(A.velocidadEnemigoBase + (nivel - 1) * A.subidaPorNivel, A.velocidadEnemigoMax);
@@ -76,8 +79,8 @@ function prepararNivel() {
     v.slice(0, n).forEach((b) => (b.dentro = "reloj"));
   }
   congelado = 0; rotas.clear(); monedas = [];
-  // Las 4 esquinas se convierten en túnel al abrirlas
-  bloques.filter((b) => (b.i === 0 || b.i === NX - 1) && (b.j === 0 || b.j === NY - 1)).forEach((b) => (b.atajo = true));
+  // 3 bloques al azar (cualquiera) se convierten en túnel al abrirlos
+  barajar(bloques.slice()).slice(0, A.atajosPorNivel).forEach((b) => (b.atajo = true));
   tieneLlave = tieneHuevo = tieneBola = puertaAbierta = false;
   particulas = []; textos = []; voladores = []; caminoPuerta = []; aviso = 0;
   colocarPersonajes(true);
@@ -227,10 +230,11 @@ function romperBloque(b) {
 
 function abrirBloque(b) {
   b.abierto = true; b.anim = 0; b.rompe = 0.22;
-  // Las esquinas se convierten en túnel al poco de abrirlas: se puede pasar por dentro
+  // Los bloques atajo se convierten en túnel al poco de abrirlos: se puede pasar por dentro
   if (b.atajo) setTimeout(() => romperBloque(b), 1400);
   const cx = b.x0 + BW / 2 - 0.5, cy = b.y0 + BH / 2 - 0.5;
-  Sonido.crack(); sacudida = Math.max(sacudida, 0.18);
+  rachaCajas = tiempo - ultimaCaja < 5 ? rachaCajas + 1 : 0; ultimaCaja = tiempo;
+  Sonido.abrir(rachaCajas); sacudida = Math.max(sacudida, 0.18);
   setTimeout(() => esquirlas(b), 220);
   const despues = (f) => setTimeout(f, 230);
   switch (b.dentro) {
@@ -436,10 +440,10 @@ function actualizar(dt) {
       jugador.prog = 1 - jugador.prog; jugador.dir = OPUESTA[jugador.dir]; jugador.mira = jugador.dir;
     }
     const antes = jugador.x * 100 + jugador.y + jugador.prog;
-    mover(jugador, jugador.vel * (enBonus ? A.velocidadBonus : 1) * dt, (e) => teclas.length ? decidirJugador(e) : null, alEntrarJugador);
+    mover(jugador, jugador.vel * (enBonus ? A.velocidadBonus : congelado > 0 ? A.velocidadCongelado : 1) * dt, (e) => teclas.length ? decidirJugador(e) : null, alEntrarJugador);
     if (jugador.x * 100 + jugador.y + jugador.prog !== antes) {
       jugador.paso += dt * 10;
-      if (enBonus) { // estela de nieve a toda velocidad
+      if (enBonus || congelado > 0) { // estela de nieve a toda velocidad
         const [x, y] = posicion(jugador);
         particulas.push({ x: x + (Math.random() - 0.5) * 0.4, y: y + 0.25 + (Math.random() - 0.5) * 0.3, vx: 0, vy: -0.3, g: 0, vida: 0.35, color: Math.random() < 0.5 ? "#FFFFFF" : C.hieloClaro, t: 0.1 + Math.random() * 0.12 });
       }
@@ -528,6 +532,7 @@ function dibujar() {
   });
   ctx.globalAlpha = 1;
   ctx.restore();
+  if (C.navidad) dibujarNevada();
   if (destello > 0) { ctx.fillStyle = `rgba(255,236,160,${destello})`; ctx.fillRect(0, 0, lienzo.width, lienzo.height); }
   if (enBonus && (estado === "jugando" || estado === "intro")) {
     ctx.save(); const fs = Math.round(T * 0.7); ctx.font = `${fs}px "Lilita One", sans-serif`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
@@ -563,6 +568,15 @@ function dibujarMuro() {
   const cx = px(PUERTA_X), base = OY + T, r = T * 0.95;
   ctx.fillStyle = C.nieve; ctx.strokeStyle = C.tinta; ctx.lineWidth = Math.max(2, T * 0.1);
   ctx.beginPath(); ctx.arc(cx, base, r * 1.35, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (C.navidad) { // guirnalda de luces en el iglú
+    for (let k = 0; k < 9; k++) {
+      const an = Math.PI + (k + 0.5) * (Math.PI / 9), x = cx + Math.cos(an) * r * 1.2, y = base + Math.sin(an) * r * 1.2;
+      const col = COLORES_LUCES[k % COLORES_LUCES.length], on = Math.sin(tiempo * 5 + k * 1.3) > -0.2;
+      ctx.save(); ctx.globalAlpha = on ? 1 : 0.4; if (on) { ctx.shadowColor = col; ctx.shadowBlur = T * 0.4; }
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, T * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    ctx.strokeStyle = C.tinta; ctx.lineWidth = Math.max(2, T * 0.1);
+  }
   ctx.fillStyle = puertaAbierta ? C.amarillo : "#2A4D6E";
   if (puertaAbierta) { ctx.shadowColor = C.amarillo; ctx.shadowBlur = T * (0.6 + Math.sin(tiempo * 6) * 0.3); }
   ctx.beginPath(); ctx.arc(cx, base, r * 0.7, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -606,6 +620,23 @@ function dibujarCielo(alto) {
       const s = T * (k % 3 === 0 ? 0.09 : 0.05); ctx.fillRect(x - s / 2, y - s / 2, s, s);
     }
     ctx.globalAlpha = 1;
+  } else if (C.cielo === "guirnalda") {
+    // Polo Norte: dos guirnaldas de luces cruzando el cielo
+    dibujarLuces(0, alto * 0.12, ancho, alto * 0.2, 9, 0, alto * 0.35);
+    dibujarLuces(0, alto * 0.45, ancho, alto * 0.38, 7, 2, alto * 0.25);
+  } else if (C.cielo === "estrella") {
+    // Noche de Navidad: estrellitas y una gran estrella dorada que brilla
+    for (let k = 0; k < 22; k++) {
+      const x = ((k * 97.3) % 100) / 100 * ancho, y = ((k * 53.7) % 100) / 100 * alto * 0.85;
+      ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(tiempo * 1.5 + k)); ctx.fillStyle = "#FFF4D6";
+      const s = T * (k % 3 === 0 ? 0.09 : 0.05); ctx.fillRect(x - s / 2, y - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+    const ex = ancho * 0.85, ey = alto * 0.4, er = alto * (0.28 + 0.03 * Math.sin(tiempo * 3));
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(Math.sin(tiempo) * 0.08); ctx.shadowColor = "#FFD23F"; ctx.shadowBlur = T * 0.8;
+    ctx.fillStyle = "#FFD23F"; ctx.beginPath();
+    for (let k = 0; k < 10; k++) { const rr = k % 2 ? er * 0.42 : er, an = -Math.PI / 2 + (k * Math.PI) / 5; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
   } else if (C.cielo === "cristales") {
     for (let k = 0; k < 9; k++) {
       const x = (k + 0.5) / 9 * ancho, h = alto * (0.35 + ((k * 37) % 5) / 10);
@@ -716,6 +747,35 @@ function dibujarTunel(b) {
   ctx.restore();
 }
 
+const COLORES_LUCES = ["#FF3B4E", "#FFD23F", "#3DDC84", "#4FC3FF", "#FF8AD8"];
+function dibujarLuces(x0, y0, x1, y1, n, sem, caida) {
+  // Guirnalda de bombillas de colores que parpadean (mundos de Navidad)
+  ctx.save(); ctx.strokeStyle = "#1E3B1E"; ctx.lineWidth = Math.max(1, T * 0.05);
+  ctx.beginPath(); ctx.moveTo(x0, y0);
+  for (let k = 1; k <= n; k++) { const xa = x0 + ((x1 - x0) * (k - 0.5)) / n, xb = x0 + ((x1 - x0) * k) / n; ctx.quadraticCurveTo(xa, y0 + caida, xb, y0 + ((y1 - y0) * k) / n); }
+  ctx.stroke();
+  for (let k = 0; k < n; k++) {
+    const x = x0 + ((x1 - x0) * (k + 0.5)) / n, y = y0 + ((y1 - y0) * (k + 0.5)) / n + caida * 0.5;
+    const col = COLORES_LUCES[(k + sem) % COLORES_LUCES.length], on = Math.sin(tiempo * 4 + k * 1.7 + sem) > -0.3;
+    ctx.globalAlpha = on ? 1 : 0.35;
+    if (on) { ctx.shadowColor = col; ctx.shadowBlur = T * 0.35; }
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y + T * 0.06, T * 0.07, T * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = "#3A3A3A"; ctx.fillRect(x - T * 0.04, y - T * 0.04, T * 0.08, T * 0.06);
+  }
+  ctx.restore();
+}
+function dibujarNevada() {
+  // Copos de nieve cayendo por toda la pantalla (mundos de Navidad)
+  const ancho = lienzo.width / DPR, alto = lienzo.height / DPR;
+  ctx.save(); ctx.fillStyle = "#FFFFFF";
+  for (let k = 0; k < 45; k++) {
+    const vel = 18 + (k % 5) * 9, s = 1.2 + (k % 4) * 0.8;
+    const x = ((k * 73.13) % 100) / 100 * ancho + Math.sin(tiempo * 0.8 + k) * 12, y = ((tiempo * vel + k * 61.7) % (alto + 20)) - 10;
+    ctx.globalAlpha = 0.5 + (k % 3) * 0.2; ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function dibujarBloque(b) {
   if (b.roto) { dibujarTunel(b); return; }
   const X = OX + b.x0 * T, Y = OY + b.y0 * T, Wb = BW * T, Hb = BH * T, r = T * 0.22, m = T * 0.08;
@@ -758,6 +818,7 @@ function dibujarBloque(b) {
     // Marco
     ctx.strokeStyle = C.tinta; ctx.lineWidth = Math.max(2, T * 0.11);
     redondo(L, Tp, Ab, Al, r); ctx.stroke();
+    if (C.navidad && !b.abierto) dibujarLuces(L + r * 0.5, Tp + T * 0.02, L + Ab - r * 0.5, Tp + T * 0.02, 5, sem, T * 0.18);
     if (!b.abierto) dibujarMecha(b, L, Tp, Ab, Al);
     if (b.abierto) {
       // Grieta y destello mientras se rompe
@@ -819,7 +880,7 @@ function dibujarJugador() {
   const parpadeo = invulnerable > 0 && estado === "jugando" && Math.floor(tiempo * 12) % 2;
   if (parpadeo) return;
   ctx.save(); ctx.translate(px(x), py(y) - T * 0.08);
-  Personajes.pinguino(ctx, T * 1.25, jugador.mira, jugador.paso, estado === "muerto");
+  Personajes.pinguino(ctx, T * 1.25, jugador.mira, jugador.paso, estado === "muerto", C.navidad);
   if (tieneBola && estado !== "muerto") dibujarEscudo();
   ctx.restore();
 }
@@ -1033,7 +1094,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && est
 (() => {
   const joy = $("#joystick"), bola = $("#joy-bola");
   if (!joy) return;
-  let dedo = null, dirs = [], ox = 0, oy = 0; // ox, oy: centro "flotante" del joystick
+  let dedo = null, dirs = [];
   const marca = () => joy.querySelectorAll(".joy-marca").forEach((m) => m.classList.toggle("activa", dirs.some((d) => m.classList.contains("joy-" + d))));
   const ponerDirs = (nuevas) => {
     if (!jugable()) nuevas = [];
@@ -1042,28 +1103,32 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && est
     dirs.forEach(soltar);
     dirs = nuevas;
     for (let k = dirs.length - 1; k >= 0; k--) pulsar(dirs[k]); // la principal se pulsa la última: manda
-    if (cambia && dirs.length) navigator.vibrate?.(15);
+    if (cambia && dirs.length) navigator.vibrate?.(40); // golpe de vibración claro en cada cambio
     marca();
   };
   const mover = (e) => {
+    // Solo 4 direcciones (sin diagonales), con zona muerta amplia y "histéresis":
+    // para cambiar de eje hay que inclinar claramente hacia el otro lado
     const r = joy.getBoundingClientRect(), radio = (r.width - bola.offsetWidth) / 2;
-    let dx = e.clientX - (r.left + r.width / 2 + ox), dy = e.clientY - (r.top + r.height / 2 + oy);
-    const dist = Math.hypot(dx, dy);
-    if (dist > radio) {
-      // Si el dedo se pasa del borde, el centro le sigue: así cambiar de sentido es inmediato
-      const sobra = dist - radio; ox += (dx / dist) * sobra; oy += (dy / dist) * sobra;
-      const lim = radio * 0.6, d0 = Math.hypot(ox, oy); if (d0 > lim) { ox *= lim / d0; oy *= lim / d0; }
-      dx *= radio / dist; dy *= radio / dist;
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const dist = Math.hypot(dx, dy), ax = Math.abs(dx), ay = Math.abs(dy);
+    if (dist < radio * 0.35) { // zona muerta: la bola apenas se mueve
+      const k = 0.35; bola.style.setProperty("--x", dx * k + "px"); bola.style.setProperty("--y", dy * k + "px");
+      return ponerDirs([]);
     }
-    { const vx = dx + ox, vy = dy + oy, vd = Math.hypot(vx, vy), k = vd > radio ? radio / vd : 1; bola.style.setProperty("--x", vx * k + "px"); bola.style.setProperty("--y", vy * k + "px"); }
-    if (dist < radio * 0.18) return ponerDirs([]); // zona muerta del centro, pequeña
-    const h = dx > 0 ? "derecha" : "izquierda", v = dy > 0 ? "abajo" : "arriba";
-    const ax = Math.abs(dx), ay = Math.abs(dy), oblicuo = Math.min(ax, ay) > Math.max(ax, ay) * 0.6;
-    const principal = ax > ay ? h : v, segunda = ax > ay ? v : h;
-    ponerDirs(oblicuo ? [principal, segunda] : [principal]);
+    const actual = dirs[0], ejeActual = actual === "izquierda" || actual === "derecha" ? "h" : actual ? "v" : null;
+    let eje = ax > ay ? "h" : "v";
+    if (ejeActual === "h" && ay < ax * 1.6) eje = "h";
+    else if (ejeActual === "v" && ax < ay * 1.6) eje = "v";
+    const d = eje === "h" ? (dx > 0 ? "derecha" : "izquierda") : (dy > 0 ? "abajo" : "arriba");
+    // La bola se queda encajada en el eje elegido: se ve claro hacia dónde vas
+    const largo = Math.min(dist, radio);
+    bola.style.setProperty("--x", (eje === "h" ? Math.sign(dx) * largo : 0) + "px");
+    bola.style.setProperty("--y", (eje === "v" ? Math.sign(dy) * largo : 0) + "px");
+    ponerDirs([d]);
   };
   const soltarJoy = () => {
-    dedo = null; ox = oy = 0; joy.classList.remove("activo");
+    dedo = null; joy.classList.remove("activo");
     bola.style.setProperty("--x", "0px"); bola.style.setProperty("--y", "0px");
     ponerDirs([]);
   };
